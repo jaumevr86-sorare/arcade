@@ -19,11 +19,14 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 40 30"><path fill="#fff" d="M0 30h5.6l3.19-15h-5.6z"/><path fill="#fff" d="M7.6 30h5.6l4.25-20h-5.6z"/><path fill="#ffcf3f" d="M15.2 30h5.6l6.38-30h-5.6z"/><path fill="#fff" d="M22.8 30h5.6l4.25-20h-5.6z"/><path fill="#8fe3ff" d="M30.4 30h5.6l3.19-15h-5.6z"/></symbol></svg>
 <main id="app" hidden>
   <h1 class="vh">Arcade alineacions</h1>
   <section id="stage" aria-label="Alineació proposada">
     <canvas id="smoke" aria-hidden="true"></canvas><div class="edge"></div>
     <div id="cast" aria-hidden="true"></div><div class="floor"></div>
+    <button id="home" aria-label="Torna a l'inici"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></button>
+    <button id="menu" aria-label="Menú" aria-haspopup="dialog"><i></i><i></i><i></i></button>
     <button id="level"><b></b><small></small></button>
     <div id="odds"><b></b><small></small></div>
     <span class="badge">Capità +50%</span>

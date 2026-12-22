@@ -17,8 +17,9 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 
 - **Els quatre botons de baix** són les quatre alineacions. També pots lliscar amb el dit d'una a l'altra.
 - **El selector d'hores** diu fins quan es miren partits: 24 h, 48 h… fins a una setmana. Una mateixa alineació pot barrejar jugadors de tots els partits que hi entren. Toca la línia de sota per treure o afegir partits un a un.
-- **Toca un jugador** per veure els que poden ocupar el seu lloc, de més a menys punts esperats. **Mantén-lo premut** per obrir-ne la fitxa.
+- **Toca un jugador** per veure els que poden ocupar el seu lloc, de més a menys punts esperats: passa a primer pla sense moure's de lloc. **Mantén-lo premut** per obrir-ne la fitxa.
 - **Toca el nivell** per canviar-lo i dir quantes vides et queden.
+- **El logo** torna a l'inici. **El menú** de dalt a la dreta porta al nivell i les vides, al compte i a l'ajuda.
 - **Marca les alineacions que enviïs** amb «Enviada?». Si algú no surt a l'onze, l'app avisa i proposa el canvi. L'enviament es fa a Sorare: l'app no hi pot escriure.
 
 ## Actualitzar-la a mà
