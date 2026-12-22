@@ -1,0 +1,105 @@
+# Manté l'app al dia. Cada 15 minuts, a les hores de partits, mira si han sortit onzes nous;
+# només torna a calcular i a publicar la pàgina quan hi ha alguna cosa nova.
+name: Actualitza
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      cartes:
+        description: Torna a baixar també tota la col·lecció (4 minuts més)
+        type: boolean
+        default: false
+  schedule:
+    - cron: "4,19,34,49 9-20 * * *"   # hores UTC: a l'hivern, de 10 a 22 h; a l'estiu, d'11 a 23 h
+    - cron: "17 5 * * *"              # de matinada, la col·lecció
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: actualitza
+  cancel-in-progress: false
+
+jobs:
+  mira:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      calcula: ${{ steps.mira.outputs.calcula }}
+      cartes: ${{ steps.mira.outputs.cartes }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: mira
+        name: Hi ha alguna cosa nova?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEMPRE: ${{ github.event_name != 'schedule' }}
+          CARTES: ${{ inputs.cartes == true }}
+        run: |
+          if [ "$SEMPRE" = true ]; then printf 'calcula=si\ncartes=%s\nmotiu=ho has demanat tu o ha canviat el programa\n' "$([ "$CARTES" = true ] && echo si || echo no)" > mira.txt
+          elif ! gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then printf 'calcula=no\ncartes=no\nmotiu=la web encara no està activada\n' > mira.txt
+          elif ! python3 arcade.py cal "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data.json" > mira.txt; then printf 'calcula=no\ncartes=no\nmotiu=Sorare no respon\n' > mira.txt; fi
+          cat mira.txt >> "$GITHUB_OUTPUT"
+          sed -n 's/^motiu=/::notice::/p' mira.txt
+
+  calcula:
+    needs: mira
+    if: needs.mira.outputs.calcula == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      publica: ${{ steps.dades.outputs.publica }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Baixa la col·lecció
+        if: needs.mira.outputs.cartes == 'si'
+        run: |
+          python3 arcade.py cartes "$(cat usuari.txt)" || { echo "::warning::No s'ha pogut baixar la col·lecció; continuo amb l'anterior"; git checkout collection.csv collection.date; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add collection.csv collection.date
+          git commit -m "Col·lecció del $(date -u +%d/%m/%Y)" && git push || echo "::warning::No s'ha pogut desar la col·lecció"
+      - id: dades
+        name: Partits, onzes i alineacions
+        env:
+          PROGRAMAT: ${{ github.event_name == 'schedule' }}
+        run: |
+          if python3 arcade.py dades docs/data.json && node lineups.js docs/data.json; then echo "publica=si" >> "$GITHUB_OUTPUT"
+          elif [ "$PROGRAMAT" = true ]; then echo "::warning::No s'ha pogut calcular; es tornarà a provar d'aquí a 15 minuts"
+          else exit 1; fi
+      - if: steps.dades.outputs.publica == 'si'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+  publica:
+    needs: calcula
+    if: needs.calcula.outputs.publica == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - id: activada
+        name: La web està activada?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --jq '"web: " + .html_url + " (" + .build_type + ")"'; then echo "si=si" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Falta activar la web: Settings, Pages, Source, GitHub Actions"; fi
+      - id: pagina
+        if: steps.activada.outputs.si == 'si'
+        uses: actions/deploy-pages@v5
+      - name: Comprova la pàgina publicada
+        if: steps.activada.outputs.si == 'si'
+        env:
+          PAGINA: ${{ steps.pagina.outputs.page_url }}
+        run: |
+          for f in "" engine.js assets.js data.json; do curl -sS -o /tmp/f -w "$f %{http_code} %{size_download} bytes\n" "$PAGINA$f?t=$(date +%s)"; done
+          curl -sSI "${PAGINA}data.json?t=$(date +%s)" | grep -iE '^(age|cache-control|x-cache|last-modified):' || true
+          python3 -c 'import json; d = json.load(open("/tmp/f")); print("dades de", d["generated"], "-", len(d["slates"]), "tandes")'
