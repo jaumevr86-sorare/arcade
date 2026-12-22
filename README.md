@@ -8,7 +8,9 @@ GitHub la manté al dia tot sol. No cal tenir cap ordinador encès.
 
 - **Cada 15 minuts, de les 10 a les 22 h** (hora d'hivern) mira si han sortit onzes oficials. Si n'hi ha de nous, torna a calcular i publica la pàgina.
 - **Cada matinada** torna a baixar tota la col·lecció de cartes. Les cartes noves també es detecten a cada actualització.
-- Prepara els dos pròxims dies amb partits, agrupats en tandes: partits que comencen amb menys de 45 minuts de diferència.
+- Prepara els dos pròxims dies amb partits, agrupats en franges: partits que comencen amb menys de 45 minuts de diferència.
+
+A l'app pots triar una franja, tot el dia o, amb el botó **Combina**, les franges que vulguis, del mateix dia o de dies diferents.
 
 Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts tard.
 
@@ -32,7 +34,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 | --- | --- |
 | `docs/` | La pàgina: `index.html`, el motor `engine.js`, les imatges i les icones |
 | `arcade.py` | Baixa de Sorare els partits, els onzes, les mitjanes i les cartes |
-| `lineups.js` | Tria les alineacions de cada tanda i nivell |
+| `lineups.js` | Tria les alineacions de cada franja i nivell |
 | `calibration.json` | Pesos i dispersió del model, calculats amb partits reals |
 | `collection.csv`, `usuari.txt` | Les cartes i l'usuari públic de Sorare |
 | `eines/` | Programes per tornar a calibrar i per comprovar el model amb jornades passades |

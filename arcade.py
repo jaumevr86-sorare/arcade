@@ -238,13 +238,13 @@ def build(now, cards_path="collection.csv", cal_path="calibration.json"):
     starters = {(k, side): (xi.get(g["id"]) or [None, None])[side] for k, g in enumerate(games) for side in (0, 1)}
     base = players(sorted(s for s, c in cards.items() if c["club"] in where), AVERAGES, 70)
 
-    # Primera passada: tots els jugadors amb partit, amb les mitjanes
-    pool = {}
+    # Primera passada: tots els jugadors amb partit, amb les mitjanes. off: els que no jugaran, per avisar si ja els havies fet servir
+    pool, off = {}, {}
     for slug, p in base.items():
         pos = cards[slug]["pos"]; avg = (min(p["lastFortySo5Appearances"] or 0, 40), p["l40"] or 0, p["lastFiveSo5Appearances"] or 0, p["l5"] or 0)
         for n, (k, side) in enumerate(where.get((p["activeClub"] or {}).get("slug"), [])):
             sure = starters[k, side]
-            if sure is not None and slug not in sure: continue       # l'onze ja ha sortit i no hi és
+            if sure is not None and slug not in sure: off[slug, k] = "no surt a l'onze"; continue
             xg = games[k]["xg"]; pool[slug, k] = dict(side=side, avg=avg, xg=(xg[side], xg[1 - side]), xi=sure is not None, first=n == 0)
             play = 1.0 if sure is not None else cal["p_play"][min(avg[2], 5)]
             pool[slug, k]["rough"] = play * points(pos, avg, pool[slug, k]["xg"], None, cal, cal["w_xi" if sure is not None else "w"]) * (1 + cards[slug]["boosts"][0] / 100)
@@ -286,6 +286,8 @@ def build(now, cards_path="collection.csv", cal_path="calibration.json"):
         value = lambda i: -out["players"][i]["pp"] * (out["players"][i]["mx"] if out["players"][i]["xi"] else out["players"][i]["mu"]) * (1 + out["players"][i]["b"][0] / 100)
         pl = [i for pos in ("GK", "DEF", "MID", "FWD") for i in sorted((i for s in l for i in s["pl"] if out["players"][i]["p"] == pos), key=value)[:PER_POS]]
         out["slates"].append(dict(id="dia-" + day, day=day, kind="dia", games=[k for s in l for k in s["games"]], pl=pl))
+    off.update({(slug, k): "està sancionat" if why == "Sancionat" else "està lesionat" for slug, k in pool if slug in full and not pool[slug, k]["xi"] for f, why in [availability(full[slug], games[k]["t"], games[k]["league"])] if f == 0})
+    out["off"] = [[slug, k, why] for (slug, k), why in off.items()]
     print(f"{len(slates)} tandes, {len(out['players'])} jugadors, {sum(p['xi'] for p in out['players'])} titulars confirmats")
     return out
 

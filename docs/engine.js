@@ -60,14 +60,15 @@ function engine(data) {
 
   // ---------- Cerca ----------
   const weight = (i, unit) => 1 + players[i].b[unit] / 100;
-  // o: { pl: jugadors de la tanda, target, n: quantes alineacions, out: exclosos, sure: titulars marcats, pins: [fixats de cada alineació], caps: [capità fixat de cada alineació] }
+  // o: { pl: jugadors de la tanda, target, n: quantes alineacions, out: exclosos, sure: titulars marcats, pins: [fixats de cada alineació], caps: [capità fixat de cada alineació],
+  //      busy: [[jugador, unitats que ja són en alineacions enviades d'altres tandes]] }
   function plan(o) {
     const out = new Set(o.out || []), sure = new Set(o.sure || []), pins = Array.from({ length: o.n }, (_, k) => new Set((o.pins || [])[k] || [])), caps = Array.from({ length: o.n }, (_, k) => (o.caps || [])[k] ?? -1);
     caps.forEach((c, k) => { if (c >= 0) pins[k].add(c); });
     const pl = o.pl.filter(i => !out.has(i) || pins.some(s => s.has(i))), T = o.target, n = pl.length, S = pl.map(i => sim(i, sure.has(i))), at = new Map(pl.map((i, k) => [i, k]));
     const mean = S.map(s => { let v = 0; for (let k = 0; k < HALF; k++) v += s.raw[k]; return v / HALF; }), V = new Float64Array(n * n);
     for (let a = 0; a < n; a++) for (let b = 0; b <= a; b++) { let v = 0; const x = S[a].raw, y = S[b].raw; for (let k = 0; k < HALF; k++) v += x[k] * y[k]; V[a * n + b] = V[b * n + a] = v / HALF - mean[a] * mean[b]; }
-    const teams = [], need = () => { const u = new Map(); teams.forEach(t => t && t.i.forEach(i => u.set(i, (u.get(i) || 0) + 1))); return u; };
+    const teams = [], need = () => { const u = new Map(o.busy || []); teams.forEach(t => t && t.i.forEach(i => u.set(i, (u.get(i) || 0) + 1))); return u; };
     const total = (t, from) => { const v = new Float32Array(HALF); t.i.forEach((i, k) => { const x = S[at.get(i)].raw, w = t.w[k] + (i === t.cap ? CAP : 0); for (let j = 0; j < HALF; j++) v[j] += w * x[from + j]; }); return v; };
 
     // Millor alineació amb les unitats que queden, sabent en quins casos ja en passa alguna altra (open = 1: encara cap)
