@@ -200,12 +200,20 @@ function checkSent() {
 }
 
 // ---------- Pantalla ----------
+// Capçalera: quant falta perquè surtin els pròxims onzes o, si ja han sortit, perquè es tanqui l'alineació; i les vides
+const inFor = ms => { const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} d ${h % 24} h` : h ? `${h} h ${m % 60} min` : `${m} min`; }, firstOf = t => Math.min(...t.i.map(i => P[i].t));
+function head() {
+  const plan = planOf(), done = t => (plan[t.k] || {}).sent && t.i.every(i => sure(P[i]) || P[i].t - firstOf(t) > D.params.window * MIN), l = T4.filter(z => z.t && !done(z.t)).map(z => firstOf(z.t)), first = l.length ? Math.min(...l) : 0, xi = first - D.params.xi_min * MIN, now = Date.now(), soon = first && now >= xi, live = inPlay();
+  const [a, b, c] = first ? soon ? ["Tanca d'aquí a", inFor(first - now), at(first)] : ["Onzes d'aquí a", inFor(xi - now), `${near(xi) === "avui" ? "" : dayShort(xi) + " "}${at(xi)}`] : live.length ? ["En joc fins", at(Math.max(...live.map(x => x.until))), ""] : ["", "", ""];
+  $("clock").innerHTML = `<small>${a}</small><b>${b}</b><em>${c}</em>`; $("clock").classList.toggle("hot", !!soon); $("clock").setAttribute("aria-label", `${a} ${b}, ${c}. Toca per veure els partits`);
+  $("life").innerHTML = Array.from({ length: LIVES }, (_, i) => i < state.lives ? HEART.replace("<svg", '<svg class="y"') : HEART).join(""); $("life").setAttribute("aria-label", `${state.lives} ${state.lives > 1 ? "vides" : "vida"}. Toca per canviar-les`); $("mine").textContent = MY ? MY.name : "";
+}
 function render(way = 0) {
   if (!SQ) return; sweep(); const all = openSlots(); $("none").hidden = !!all.length; app.hidden = !all.length; if (!all.length) { $("none").innerHTML = nothing() + `<footer class="foot">${foot()}</footer>`; return; }
   if (alarm && !pick) { state.target = +alarm[0]; focus = alarm[1]; alarm = null; touch(); } SEL = chosen().map(s => s.id);
   hours(); const r = answer(SEL, state.target); app.classList.toggle("wait", !r); if (r) R = r; pump(); if (!R) return;
   const n = left(); T4 = [...inPlay().map(x => ({ live: x })), ...R.list.slice(0, n).map(t => ({ t }))]; if (r && focus !== null) { const k = T4.findIndex(z => z.t && z.t.k === focus); if (k >= 0) cur = k; focus = null; } cur = clip(cur, 0, Math.max(0, T4.length - 1));
-  stage(way); tiles(); summary(); coach(); footer(); if (pick) picker(); save();
+  head(); stage(way); tiles(); summary(); coach(); footer(); if (pick) picker(); save();
 }
 const nothing = () => !D.set ? "<h2>Ara no hi ha cap temporada d'Arcade en marxa</h2><p class=\"mut\">Quan Sorare n'obri una de nova, aquí sortiran els partits.</p>"
   : `<h2>No queden partits</h2><p class="mut">${+new Date(D.set.last) < Date.now() ? `La temporada ${esc(D.set.name)} ja no té més partits.` : "Els dels pròxims dies arribaran sols."}</p>`;
@@ -422,8 +430,15 @@ async function readCards(user, tell) {
 async function refreshCards(force) {
   if (!MY || !force && Date.now() - new Date(MY.at) < 6 * HOUR) return false; const c = await readCards(state.user), same_ = JSON.stringify(c.cards) === JSON.stringify(MY.cards); MY = c; store.set("arcade5-cartes", c); if (!same_) { rebuild(); render(); } return !same_;
 }
+// Versió nova publicada: es recarrega sola, també des de la pantalla d'inici de l'iPhone. Si estàs fent alguna cosa, s'espera
+let newer = "";
+function renew(v) {
+  if (v) newer = VER && VER !== "v=" + v ? v : ""; if (!newer || document.hidden || dlg.open || pick || document.activeElement === $("user")) return;
+  const [was, t] = store.get("arcade5-versio", []); if (was === newer && Date.now() - t < 5 * MIN) return;
+  store.set("arcade5-versio", [newer, Date.now(), T4[cur] && T4[cur].t ? T4[cur].t.k : null]); const go = () => location.replace("./?v=" + newer); fetch("./", { cache: "reload" }).then(go, go);
+}
 async function getData(fresh) {
-  if (fresh) asked = Date.now(); const r = await fetch("data.json" + (fresh ? "?t=" + asked : ver), fresh ? { cache: "no-store" } : {}); if (!r.ok) throw Error("data " + r.status); const d = await r.json(); if (d.v !== 5) throw Error("versió"); if (D && new Date(d.generated) <= new Date(D.generated)) return false; D = d; for (const k in LIVE) if (!d.games.some(g => g.id === k)) delete LIVE[k]; return true;
+  if (fresh) asked = Date.now(); const r = await fetch("data.json" + (fresh ? "?t=" + asked : ver), fresh ? { cache: "no-store" } : {}); if (!r.ok) throw Error("data " + r.status); const d = await r.json(); if (d.v !== 5) throw Error("versió"); if (fresh) renew(d.app); if (D && new Date(d.generated) <= new Date(D.generated)) return false; D = d; for (const k in LIVE) if (!d.games.some(g => g.id === k)) delete LIVE[k]; return true;
 }
 // Onzes al moment: l'hora abans de cada partit es demanen al servidor cada mig minut
 async function lineups() {
@@ -434,7 +449,7 @@ let last = "";
 async function tick() {
   if (document.hidden || !MY || !$("hello").hidden || !SQ) return; const now = chosen().map(s => s.id + openGames(s).length).join(); let news = now !== last; if (news) { last = now; touch(); }
   if (await lineups()) { rebuild(); news = true; } if (Date.now() - asked > 10 * MIN && await getData(true).catch(() => false)) { rebuild(); news = true; }
-  if (news && !dlg.open) render(); else if (!news && !pick) { hours(); coach(); }
+  if (news && !dlg.open) render(); else if (!news && !pick) { head(); hours(); coach(); } renew();
 }
 
 // ---------- Tocs ----------
@@ -463,11 +478,11 @@ document.addEventListener("click", async e => {
   if (b = q("[data-lv]")) { state.target = +b.dataset.lv; $("hello").querySelectorAll("[data-lv]").forEach(x => x.classList.toggle("on", x === b)); return save(); }
   if (q("[data-start]")) { state.target ||= LEVELS[0]; $("hello").hidden = true; app.hidden = false; rebuild(); return render(1); }
   // Compte
-  if (q("#me")) return openMe(); if (q("[data-user]")) { dlg.close(); return hello(); }
+  if (q("#me") || q("#mine")) return openMe(); if (q("[data-user]")) { dlg.close(); return hello(); }
   if (b = q("[data-reread]")) { b.disabled = true; $("note").textContent = "Llegint les cartes…"; const r = await refreshCards(true).then(c => c ? "Fet: hi havia canvis i les alineacions ja són noves." : "Fet: tens les mateixes cartes.", () => "Ara no es poden llegir. Torna-ho a provar d'aquí a un minut."); if ($("note")) $("note").textContent = r; b.disabled = false; return; }
   if (q("[data-reset]")) { Object.assign(state, { out: {}, plans: {} }); touch(); dlg.close(); return render(); }
   // Partits que es fan servir
-  if (q("#when")) return openWhen(); if (q("#hours")) return; if (b = q("[data-flip]")) return flip(b.dataset.flip.split(" ")); if (b = q("[data-look]")) return look(+b.dataset.look);
+  if (q("#when") || q("#clock")) return openWhen(); if (q("#hours")) return; if (b = q("[data-flip]")) return flip(b.dataset.flip.split(" ")); if (b = q("[data-look]")) return look(+b.dataset.look);
   // Alineacions
   if (b = q("[data-go]")) return go(+b.dataset.go);
   if (q("#others")) return openPick(team[0] && team[0].i);
@@ -497,6 +512,7 @@ addEventListener("resize", () => { fit($("names")); smoke.redraw(); }); document
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (Date.now() - asked > MIN) asked = 0; tick(); refreshCards().catch(() => {}); } }); setInterval(tick, 3e4);
 
 // ---------- Inici ----------
+if (location.search) { window.history.replaceState(null, "", location.pathname); const [, t, k] = store.get("arcade5-versio", []); if (Date.now() - t < MIN) focus = k; }   // després de recarregar-se torna a l'alineació que miraves
 const kept = store.get("arcade5", null); if (kept) for (const k in state) if (kept[k] != null) state[k] = kept[k];
 if (kept && kept.sel) { const old = state.plans; state.plans = {}; for (const k in old) { const T = k.split("|").pop(); if (!state.plans[T] || old[k].some(x => x && x.sent)) state.plans[T] = old[k]; } }   // abans es guardaven per franges
 if (!kept) { const o = store.get("arcade4", {}); if (LEVELS.includes(o.target)) state.target = o.target; if (o.lives > 0) state.lives = Math.min(LIVES, o.lives); }
