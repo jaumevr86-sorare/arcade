@@ -251,7 +251,7 @@ function stage(way) {
   $("odds").hidden = false; team = v.live ? columns(Object.values(v.live.who).map(x => ({ ...x, live: true })).sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot))) : five(v.t);
   const star = pick && team.find(x => x.i === pick.i) || team.find(x => x.cap) || team[0], g = glow(star.club), mixed = new Set(team.map(x => x.t)).size > 1, days = new Set(team.map(x => dayShort(x.t))).size > 1; $("stage").style.setProperty("--g", g); $("stage").dataset.sel = pick ? star.col : ""; if (g !== shown) { shown = g; smoke.color(g); } else smoke.redraw();
   cast(team, way); $("names").innerHTML = team.map(x => { const [c, s] = status(x, mixed, days); return `<button class="who ${x.cap ? "cap" : ""} ${pick && pick.i === x.i ? "sel" : ""}" data-p="${x.live ? "" : x.i}" aria-label="${x.cap ? "Capità, " : ""}${ONE[x.slot]}: ${esc(x.n)}, ${esc(x.team)} contra ${esc(x.opp)}, ${Math.round(x.pt)} punts esperats${s ? ", " + s : ""}"><span class="pos ${x.slot === "EX" ? "ex" : ""}">${ONE[x.slot]}</span><span class="nm">${esc(short(x))}</span><span class="tm">${esc(brief(x.team))}</span><span class="vs">vs ${esc(brief(x.opp))}</span><span class="st ${c}">${s}</span><span class="pt">${Math.round(x.pt)}${x.w > 1.0001 || pick ? `<em>${boost(x.w)}</em>` : ""}</span></button>`; }).join("");
-  if (v.live) { $("odds").innerHTML = `<b>En joc</b><small>fins ${at(v.live.until).replace(/^a /, "a ")}</small>`; $("odds").firstChild.v = undefined; } else { if (!$("odds").querySelector("small")) $("odds").innerHTML = "<b></b><small></small>"; count($("odds").querySelector("b"), v.t.p, x => pct(x)); $("odds").querySelector("small").textContent = "de passar"; }
+  if (v.live) { $("odds").innerHTML = `<b>En joc</b><small>fins ${at(v.live.until).replace(/^a /, "a ")}</small>`; $("odds").firstChild.v = undefined; } else { if (!$("odds").querySelector("small")) $("odds").innerHTML = "<b></b><small></small>"; count($("odds").querySelector("b"), v.t.p, x => pct(x)); $("odds").querySelector("small").textContent = "de passar amb aquesta"; }
   fit($("names"));
 }
 function tiles() {
@@ -266,13 +266,13 @@ function summary() {
   const v = view(), el = $("sum").firstElementChild; $("others").hidden = !v || !!v.live; if (!v) { el.innerHTML = ""; return; }
   if (v.live) { el.innerHTML = `<p><b>${Math.round(sum(Object.values(v.live.who).map(x => x.pt || 0)))}</b> punts esperats</p>`; return; }
   const s = E.totals(v.t).sort(), a = Math.round(s[HALF * .1]), b = Math.round(s[HALF * .9]);
-  if (!el.querySelector(".scale")) el.innerHTML = `<p><b></b> punts esperats<span class="mut"></span></p><div class="scale"><i></i><u></u></div>`;
-  count(el.querySelector("b"), expect(v.t), x => Math.round(x)); el.querySelector(".mut").textContent = `${a}–${b}`; el.querySelector(".mut").title = "8 de cada 10 vegades"; const [i, u] = el.querySelector(".scale").children; i.style.left = onBar(a) + "%"; i.style.width = onBar(b) - onBar(a) + "%"; u.style.left = onBar(state.target) + "%";
+  if (!el.querySelector(".scale")) el.innerHTML = `<p><b></b> punts esperats</p><div class="scale"><i></i><u></u></div>`;
+  count(el.querySelector("b"), expect(v.t), x => Math.round(x)); el.querySelector(".scale").title = `8 de cada 10 vegades fa entre ${a} i ${b} punts`; const [i, u] = el.querySelector(".scale").children; i.style.left = onBar(a) + "%"; i.style.width = onBar(b) - onBar(a) + "%"; u.style.left = onBar(state.target) + "%";
 }
 // La frase que diu què has de fer ara
 function coach() {
   const el = $("coach").firstElementChild, v = view(), n = Math.min(toSend(SEL), R.list.length), q = upTo(R, n), plan = planOf(), btn = $("sent"), t = v && v.t, x = t && plan[t.k]; $("coach").classList.remove("alert");
-  btn.hidden = !t; if (t) { btn.classList.toggle("yes", !!x?.sent); btn.firstElementChild.textContent = x?.sent ? "✓ Enviada" : "Enviada?"; btn.setAttribute("aria-pressed", !!x?.sent); }
+  btn.hidden = !t; if (t) { btn.classList.toggle("yes", !!x?.sent); btn.firstElementChild.textContent = x?.sent ? "✓ Enviada" : "Ja l'he enviat"; btn.setAttribute("aria-pressed", !!x?.sent); }
   const old = state.live.find(y => y.until <= Date.now()); if (old) { el.innerHTML = `<b>Ha passat l'alineació de ${esc(short(old.who[old.cap] || Object.values(old.who)[0]))}?</b><br><button data-won="1">Sí, he passat de nivell</button> &nbsp; <button data-won="0">No</button>`; return; }
   const bad = R.list.map((t, k) => [t, plan[t.k]]).find(([, y]) => y && y.lost);
   if (bad) { const [t, y] = bad, now = t.i.filter(i => !y.pins[P[i].s]).map(i => esc(short(P[i]))), k = T4.findIndex(z => z.t === t) + 1; $("coach").classList.add("alert"); el.innerHTML = `<b>Alineació ${k}: ${join(y.lost.map(z => `${esc(z.n)} ${esc(z.why)}`))}.</b> ${y.was ? "Canvia-ho a Sorare: posa-hi" : "Hi ha entrat"} ${join(now)}${y.lost.some(z => z.cap) ? `, amb ${esc(short(P[t.cap]))} de capità` : ""}${y.was ? ", i torna-la a marcar" : ""}.`; return; }
@@ -381,7 +381,8 @@ function openLevel() {
 }
 const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button id="me">Compte i cartes</button><button data-help>Com funciona</button></nav>${BY}`, "menu-sheet");
 const HELP = [["Les quatre alineacions", "Són els quatre botons de baix. També pots passar d'una a l'altra lliscant el dit sobre els jugadors."], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "Toca'l i tria'n un altre: surten de més a menys punts esperats, amb la probabilitat de passar que tindries. Mantén-lo premut per veure'n la fitxa."],
-  ["«Enviada?»", "Marca-la quan l'hagis enviat a Sorare; l'app no hi pot escriure. Si algú no surt a l'onze, t'avisa i et proposa el canvi."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, la forma, els minuts, el rival i les quotes. El percentatge diu quantes vegades s'arriba al nivell."]];
+  ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, la forma, els minuts, el rival, les quotes i qui juga contra qui: un davanter contra el teu porter resta. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."],
+  ["La barra dels punts", "És on cau l'alineació 8 de cada 10 vegades. La ratlla blanca és el teu nivell."]];
 const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}${BY}`, "help-sheet");
 const ABOUT = [["Autoria", `Creada i desenvolupada per Jaumevr86. © ${YEARS}, tots els drets reservats.`], ["Sorare", "És una app independent: Sorare no l'ha feta ni hi té cap relació. Les dades i les fotos dels jugadors venen de Sorare i són dels seus propietaris."],
   ["Les teves dades", "No et demana contrasenya ni correu. Llegeix les cartes de l'usuari que escrius, que a Sorare són públiques. El nivell, les vides i les alineacions que marques es queden en aquest aparell."], ["Els càlculs", "Les probabilitats són estimacions fetes amb partits ja jugats. No asseguren cap resultat."]];
@@ -438,7 +439,7 @@ function renew(v) {
   store.set("arcade5-versio", [newer, Date.now(), T4[cur] && T4[cur].t ? T4[cur].t.k : null]); const go = () => location.replace("./?v=" + newer); fetch("./", { cache: "reload" }).then(go, go);
 }
 async function getData(fresh) {
-  if (fresh) asked = Date.now(); const r = await fetch("data.json" + (fresh ? "?t=" + asked : ver), fresh ? { cache: "no-store" } : {}); if (!r.ok) throw Error("data " + r.status); const d = await r.json(); if (d.v !== 5) throw Error("versió"); if (fresh) renew(d.app); if (D && new Date(d.generated) <= new Date(D.generated)) return false; D = d; for (const k in LIVE) if (!d.games.some(g => g.id === k)) delete LIVE[k]; return true;
+  if (fresh) asked = Date.now(); const r = await fetch("data.json" + (fresh ? "?t=" + asked : ver), fresh ? { cache: "no-store" } : {}); if (!r.ok) throw Error("data " + r.status); const d = await r.json(); if (fresh) renew(d.app); if (d.v !== 5) throw Error("versió"); if (D && new Date(d.generated) <= new Date(D.generated)) return false; D = d; for (const k in LIVE) if (!d.games.some(g => g.id === k)) delete LIVE[k]; return true;
 }
 // Onzes al moment: l'hora abans de cada partit es demanen al servidor cada mig minut
 async function lineups() {

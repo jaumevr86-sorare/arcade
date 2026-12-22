@@ -46,7 +46,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 | `comprova.js` | Prova les alineacions amb les dades noves abans de publicar-les |
 | `calibration.json` | Pesos i dispersió del model, calculats amb partits reals |
 | `collection.csv`, `usuari.txt` | Les cartes i l'usuari públic de Sorare |
-| `eines/` | Programes per tornar a calibrar i per comprovar el model amb jornades passades |
+| `eines/` | Programes per tornar a calibrar (`calibra.py`, i `partits.py` + `parelles.py` per a com van juntes les notes d'un partit) i per comprovar el model amb jornades passades (`prova.py` i `prova.js`) |
 | `.github/workflows/update.yml` | L'horari i els passos de l'actualització |
 
 ## Com tria

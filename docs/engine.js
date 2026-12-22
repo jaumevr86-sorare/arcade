@@ -56,22 +56,10 @@ function engine(data) {
   const { players, games, params } = data, CAP = params.captain;
 
   // ---------- Simulació ----------
-  // El porter i les defenses d'un equip comparteixen un bon o mal dia (porteria a zero); els migs i davanters, un altre (gols).
-  const L = (() => {                   // arrel de la correlació entre darrere i davant de l'equip de casa, i darrere i davant del de fora
-    const k = Math.sqrt(Math.max(params.rho_back, 1e-6) * Math.max(params.rho_front, 1e-6));
-    let x = params.rho_cross / k, y = params.rho_opp / k; const f = Math.min(1, .95 / Math.max(Math.abs(x) + Math.abs(y), 1e-9)); x *= f; y *= f;
-    const C = [[1, x, 0, y], [x, 1, y, 0], [0, y, 1, x], [y, 0, x, 1]], l = C.map(() => [0, 0, 0, 0]);
-    for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) { let v = C[i][j]; for (let h = 0; h < j; h++) v -= l[i][h] * l[j][h]; l[i][j] = i === j ? Math.sqrt(v) : v / l[j][j]; }
-    return l;
-  })();
-  const factors = {}, sims = {};
-  function factor(g) {
-    return factors[g] ||= (() => {
-      const r = rng(hash(games[g].id)), F = L.map(() => new Float32Array(N)), z = [0, 0, 0, 0];
-      for (let i = 0; i < N; i++) { for (let k = 0; k < 4; k++) z[k] = gauss(r); for (let k = 0; k < 4; k++) { let v = 0; for (let h = 0; h <= k; h++) v += L[k][h] * z[h]; F[k][i] = v; } }
-      return F;
-    })();
-  }
+  // Cada partit té dos atzars: els gols de més o de menys que fa cada equip. Pugen la nota dels seus, sobretot la del davanter, i baixen la dels rivals,
+  // sobretot la del porter. Per això porter i defensa del mateix equip van junts i un davanter contra el teu porter et resta opcions.
+  const factors = {}, sims = {}, load = params.load || { GK: [-.056, .676], DEF: [.067, .438], MID: [.195, .209], FWD: [.364, .027] };      // [gols propis, gols del rival]
+  const factor = g => factors[g] ||= (r => [0, 1].map(() => Float32Array.from({ length: N }, () => gauss(r))))(rng(hash(games[g].id)));
   function quantiles(mu, pos, xi) {    // distribució de la puntuació si juga, entre 0 i 100 i amb mitjana mu
     const w = clip(1 + (xi ? params.spread_xi : params.spread) * (mu - 48), .7, 1.35), e = (xi ? params.resid_xi : params.resid)[pos].map(x => x * w);
     let lo = mu - 60, hi = mu + 60;
@@ -83,10 +71,10 @@ function engine(data) {
     const p = players[i], xi = !!(p.xi || sure), key = i + (xi ? "+" : "");
     return sims[key] ||= (() => {
       const r = rng(hash(p.s) ^ hash(games[p.g].id)), raw = new Float32Array(N), q = quantiles(xi ? p.mx : p.mu, p.p, xi), play = xi ? 1 : p.pp;
-      const f = factor(p.g)[(p.h ? 0 : 2) + (p.p === "MID" || p.p === "FWD" ? 1 : 0)], rho = p.p === "MID" || p.p === "FWD" ? params.rho_front : params.rho_back, a = Math.sqrt(rho), b = Math.sqrt(1 - rho);
+      const F = factor(p.g), own = F[p.h ? 0 : 1], opp = F[p.h ? 1 : 0], [a, b] = load[p.p], c = Math.sqrt(1 - a * a - b * b);
       let sum = 0;
       for (let k = 0; k < N; k++) {
-        const x = clip(ncdf(a * f[k] + b * gauss(r)) * Q - .5, 0, Q - 1), n = Math.min(Q - 2, Math.floor(x));
+        const x = clip(ncdf(a * own[k] - b * opp[k] + c * gauss(r)) * Q - .5, 0, Q - 1), n = Math.min(Q - 2, Math.floor(x));
         raw[k] = r() >= play ? 0 : q[n] + (x - n) * (q[n + 1] - q[n]); sum += raw[k];
       }
       return { raw, mean: sum / N };
