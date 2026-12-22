@@ -1,19 +1,19 @@
-"""Arcade: baixa de Sorare els partits, els onzes i les dades dels teus jugadors.
+"""Arcade: baixa de Sorare els partits, els onzes i les dades de tots els jugadors que hi poden jugar.
 Ús:
-  python3 arcade.py cal ADREÇA            # cal tornar a calcular? Mira les dades publicades i si han sortit onzes nous
+  python3 arcade.py cal ADREÇA            # cal tornar a baixar les dades? Mira les publicades i si han sortit onzes nous
   python3 arcade.py cartes USUARI         # torna a baixar la col·lecció (collection.csv)
-  python3 arcade.py dades docs/data.json  # partits i jugadors, per dies i tandes d'horari
-Després, `node lineups.js docs/data.json` hi afegeix les alineacions. Només fa servir la llibreria estàndard de Python.
+  python3 arcade.py dades docs            # docs/data.json, amb partits i jugadors, i docs/u/USUARI.json, amb la col·lecció
+La pàgina hi tria les alineacions amb docs/engine.js. Només fa servir la llibreria estàndard de Python.
+Amb la clau de Sorare a la variable SORARE_KEY va molt més de pressa; sense, també funciona.
 """
 import csv, datetime as dt, json, math, os, sys, time, urllib.error, urllib.request
 
 URL = "https://api.sorare.com/graphql"
-PAUSE = 3.2                      # segons entre crides: sense clau, Sorare n'accepta unes 20 per minut
-VERSION = 4                      # versió del format de data.json
-DAYS = 2                         # dies d'Arcade amb partits que es preparen
+KEY = os.environ.get("SORARE_KEY", "").strip()
+PAUSE = 0.32 if KEY else 3.2     # segons entre crides: Sorare n'accepta 200 per minut amb clau i 20 sense
+VERSION = 5                      # versió del format de data.json
+DAYS = 14                        # dies que es preparen, comptant avui
 DAY_START_H = 7                  # un dia d'Arcade va de les 7:00 a les 7:00 UTC
-WINDOW_MIN = 45                  # una tanda: partits que comencen com a molt 45 minuts després del primer (els onzes surten 1 h abans)
-PER_POS = 14                     # jugadors que es miren a fons a cada tanda i posició
 XI_MIN = 85                      # minuts abans d'un partit a partir dels quals es mira si ha sortit l'onze
 MAX_AGE_H = 3                    # amb partits el mateix dia, les dades es refan cada 3 hores encara que no surtin onzes
 CARDS_H = 20                     # la col·lecció es torna a baixar un cop al dia
@@ -28,7 +28,7 @@ class ApiError(Exception): pass
 def call(query, variables=None, _last=[0.0]):
     """Una crida a l'API pública, amb pausa i reintents. Si Sorare demana esperar, s'espera."""
     body = json.dumps({"query": query, "variables": variables or {}}).encode()
-    head = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "arcade-lineups/4"}
+    head = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "arcade-lineups/5", **({"APIKEY": KEY} if KEY else {})}
     for attempt in range(5):
         time.sleep(max(0.0, PAUSE - (time.monotonic() - _last[0]))); _last[0] = time.monotonic()
         try:
@@ -66,6 +66,17 @@ def players(slugs, fields, size):
     ask = lambda part: call("query P($s: [String!]) { players(slugs: $s) { ... on Player { slug " + fields + " } } }", {"s": part})
     return {p["slug"]: p for d in in_batches(list(slugs), size, ask) for p in d["players"] if p}
 
+def squads(clubs, fields, size, first=45):
+    """Tots els jugadors en actiu de cada club: {club: {name, color, picture, players}}."""
+    out, todo = {}, [(c, None) for c in clubs]
+    while todo:
+        ask = lambda part: call("{ football { " + " ".join(f'c{k}: club(slug: {json.dumps(c)}) {{ slug shortName name styleGuideColor pictureUrl activePlayers(first: {first}{", after: " + json.dumps(a) if a else ""}) {{ nodes {{ slug {fields} }} pageInfo {{ hasNextPage endCursor }} }} }}' for k, (c, a) in enumerate(part)) + " } }")
+        res, todo = in_batches(todo, size, ask), []
+        for c in (c for d in res for c in d["football"].values()):
+            out.setdefault(c["slug"], dict(name=c["shortName"] or c["name"], color=c["styleGuideColor"], picture=c["pictureUrl"], players=[]))["players"] += c["activePlayers"]["nodes"]
+            if c["activePlayers"]["pageInfo"]["hasNextPage"]: todo.append((c["slug"], c["activePlayers"]["pageInfo"]["endCursor"]))
+    return out
+
 def ts(s): return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 def arcade_day(t): return (t - dt.timedelta(hours=DAY_START_H)).date().isoformat()
 
@@ -84,38 +95,25 @@ TEAM = "{ ... on Club { slug name shortName } }"
 GAME = f"""homeTeam {TEAM} awayTeam {TEAM} homeFormation {{ startingLineupAvailable }} awayFormation {{ startingLineupAvailable }}
   homeStats {{ ... on FootballTeamGameStats {{ winOddsBasisPoints drawOddsBasisPoints loseOddsBasisPoints }} }}"""
 
-def next_games(cset, clubs, now):
-    """Partits dels teus equips en els pròxims dies d'Arcade amb partits, encara per començar."""
-    days, found, used = [d for d in cset["days"] if d >= arcade_day(now)], [], 0
-    for i in range(0, len(days), 2):
-        raw = day_games(days[i:i + 2])
-        info = games_by_id([g for d in raw.values() for g, t, _ in d if t > now], GAME, 20)
-        for day in days[i:i + 2]:
-            mine = []
+def next_games(cset, now):
+    """Partits d'Arcade dels pròxims dies, encara per començar."""
+    last = arcade_day(now + dt.timedelta(days=DAYS)); days = [d for d in cset["days"] if arcade_day(now) <= d < last]; step = 14 if KEY else 2; found = []
+    for i in range(0, len(days), step):
+        raw = day_games(days[i:i + step]); info = games_by_id([g for d in raw.values() for g, t, _ in d if t > now], GAME, 100 if KEY else 20)
+        for day in days[i:i + step]:
             for gid, t, league in raw[day]:
                 g = info.get(gid)
-                if not g or not {(g["homeTeam"] or {}).get("slug"), (g["awayTeam"] or {}).get("slug")} & clubs: continue
-                o = g["homeStats"] or {}; hx, ax = expected_goals(o.get("winOddsBasisPoints"), o.get("drawOddsBasisPoints"), o.get("loseOddsBasisPoints"))
-                side = lambda k: ((g[k] or {}).get("slug") or "?", (g[k] or {}).get("shortName") or (g[k] or {}).get("name") or "?")
-                mine.append(dict(id=gid, t=t, day=day, league=league, teams=(side("homeTeam"), side("awayTeam")), xg=(hx, ax),
-                                 xi=[g[f]["startingLineupAvailable"] for f in ("homeFormation", "awayFormation")]))
-            if mine and used < DAYS: found += mine; used += 1
-        if used >= DAYS: break
+                if not g or not (g["homeTeam"] or {}).get("slug") or not (g["awayTeam"] or {}).get("slug"): continue
+                o = g["homeStats"] or {}; side = lambda k: [g[k]["slug"], g[k].get("shortName") or g[k].get("name") or "?"]
+                found.append(dict(id=gid, t=t, day=day, league=league, teams=(side("homeTeam"), side("awayTeam")), xg=expected_goals(o.get("winOddsBasisPoints"), o.get("drawOddsBasisPoints"), o.get("loseOddsBasisPoints")), odds=bool(o.get("winOddsBasisPoints")),
+                                  xi=[g[f]["startingLineupAvailable"] for f in ("homeFormation", "awayFormation")]))
     return sorted(found, key=lambda g: (g["t"], g["id"]))
 
 def official(ids):
     """Onzes oficials: {id: [titulars de casa, titulars de fora]}; None si encara no ha sortit."""
     side = "{ startingLineupAvailable startingLineup { slug } }"
-    pick = lambda f: {p["slug"] for row in f["startingLineup"] for p in row} if f["startingLineupAvailable"] else None
-    return {i: [pick(g["homeFormation"]), pick(g["awayFormation"])] for i, g in games_by_id(ids, f"homeFormation {side} awayFormation {side}", 14).items()}
-
-def windows(games):
-    """Agrupa els partits d'un dia en tandes: els que comencen com a molt WINDOW_MIN minuts després del primer."""
-    out = []
-    for g in games:
-        if out and g["day"] == out[-1][0]["day"] and g["t"] - out[-1][0]["t"] <= dt.timedelta(minutes=WINDOW_MIN): out[-1].append(g)
-        else: out.append([g])
-    return out
+    pick = lambda f: [p["slug"] for row in f["startingLineup"] for p in row] if f["startingLineupAvailable"] else None
+    return {i: [pick(g["homeFormation"]), pick(g["awayFormation"])] for i, g in games_by_id(ids, f"homeFormation {side} awayFormation {side}", 100 if KEY else 14).items()}
 
 # ---------- Model ----------
 BASE_XG = 1.35
@@ -169,7 +167,7 @@ def availability(p, t, league):
 # ---------- Col·lecció ----------
 FIELDS = ("card", "player", "name", "pos", "club", "card_set", "boost_pct")
 
-def cards_of(user, extra="", known=None, size=42):
+def cards_of(user, extra="", known=None, size=100 if KEY else 42):
     """Cartes de futbol d'un usuari. extra: filtre de la consulta. known: s'atura a la primera pàgina que ja es coneix sencera."""
     nodes = "nodes { slug anyPositions cardSet { slug } skinEdition { bonus } anyPlayer { slug displayName ... on Player { activeClub { slug } } } } pageInfo { hasNextPage endCursor }"
     rows, after = [], None
@@ -215,102 +213,77 @@ def load_cards(path, set_slug, user="", since=""):
     return out
 
 # ---------- Dades per a l'app ----------
-AVERAGES = """activeClub { slug } l40: averageScore(type: LAST_FORTY_SO5_AVERAGE_SCORE) l5: averageScore(type: LAST_FIVE_SO5_AVERAGE_SCORE)
+LIGHT = """displayName squaredPictureUrl anyPositions l40: averageScore(type: LAST_FORTY_SO5_AVERAGE_SCORE) l5: averageScore(type: LAST_FIVE_SO5_AVERAGE_SCORE)
   lastFortySo5Appearances lastFiveSo5Appearances"""
-CARD = """displayName squaredPictureUrl nextClassicFixturePlayingStatusOdds { starterOddsBasisPoints substituteOddsBasisPoints }
-  activeInjuries { status expectedEndDate } activeSuspensions { competition { displayName } } gameStats(last: 8) { ... on PlayerGameStats { minsPlayed } }"""
+PICTURES = "https://assets.sorare.com/playerpicture/"
+DETAIL = """nextClassicFixturePlayingStatusOdds { starterOddsBasisPoints substituteOddsBasisPoints } activeInjuries { status expectedEndDate }
+  activeSuspensions { competition { displayName } } gameStats(last: 8) { ... on PlayerGameStats { minsPlayed } }"""
 
-def build(now, cards_path="collection.csv", cal_path="calibration.json"):
-    with open(cal_path, encoding="utf-8") as f: cal = json.load(f)
-    out = dict(v=VERSION, generated=now.isoformat(timespec="seconds"), set=None, params=dict(
-        captain=0.5, game_len_h=2.0, lives=4, save_from=440, good=0.75, min=0.5, xi_min=60, **{k: cal[k] for k in ("resid", "resid_xi", "spread", "spread_xi", "rho_back", "rho_front", "rho_cross", "rho_opp")}), games=[], players=[], slates=[])
-    cset = current_set()
-    if not cset: return out
-    cards = load_cards(cards_path, cset["slug"], read("usuari.txt"), read("collection.date")); clubs = {c["club"] for c in cards.values()}
-    out["cards_at"] = read("collection.date") or None; out["set"] = {k: cset[k] for k in ("slug", "name", "end", "last")}; out["cards"] = dict(total=sum(len(c["boosts"]) for c in cards.values()), players=len(cards))
-    games = next_games(cset, clubs, now) if ts(cset["end"]) > now else []
-    print(f"{cset['name']}: {out['cards']['total']} cartes de {len(cards)} jugadors; {len(games)} partits dels teus equips en {len({g['day'] for g in games})} dies")
-    if not games: return out
-    ready = [g["id"] for g in games if any(g["xi"])]; xi = official(ready) if ready else {}
-    where = {}                                                     # club -> els seus partits, el primer primer
-    for k, g in enumerate(games):
-        for side in (0, 1): where.setdefault(g["teams"][side][0], []).append((k, side))
-    starters = {(k, side): (xi.get(g["id"]) or [None, None])[side] for k, g in enumerate(games) for side in (0, 1)}
-    base = players(sorted(s for s, c in cards.items() if c["club"] in where), AVERAGES, 70)
-
-    # Primera passada: tots els jugadors amb partit, amb les mitjanes. off: els que no jugaran, per avisar si ja els havies fet servir
-    pool, off = {}, {}
-    for slug, p in base.items():
-        pos = cards[slug]["pos"]; avg = (min(p["lastFortySo5Appearances"] or 0, 40), p["l40"] or 0, p["lastFiveSo5Appearances"] or 0, p["l5"] or 0)
-        for n, (k, side) in enumerate(where.get((p["activeClub"] or {}).get("slug"), [])):
-            sure = starters[k, side]
-            if sure is not None and slug not in sure: off[slug, k] = "no surt a l'onze"; continue
-            xg = games[k]["xg"]; pool[slug, k] = dict(side=side, avg=avg, xg=(xg[side], xg[1 - side]), xi=sure is not None, first=n == 0)
-            play = 1.0 if sure is not None else cal["p_play"][min(avg[2], 5)]
-            pool[slug, k]["rough"] = play * points(pos, avg, pool[slug, k]["xg"], None, cal, cal["w_xi" if sure is not None else "w"]) * (1 + cards[slug]["boosts"][0] / 100)
-
-    # Segona passada: fitxa dels millors de cada tanda i posició. Si algun és baixa, entra el següent
-    at, slates, full = {g["id"]: k for k, g in enumerate(games)}, windows(games), {}
-    chosen = {}
-    for _ in range(4):
-        need = set()
-        for w, slate in enumerate(slates):
-            ks = {at[g["id"]] for g in slate}
-            for pos in ("GK", "DEF", "MID", "FWD"):
-                order = sorted((key for key in pool if key[1] in ks and cards[key[0]]["pos"] == pos), key=lambda key: (-pool[key]["rough"], key))
-                ok = [key for key in order if key[0] not in full or pool[key]["xi"] or availability(full[key[0]], games[key[1]]["t"], games[key[1]]["league"])[0] > 0][:PER_POS]
-                chosen[w, pos] = ok; need |= {key[0] for key in ok if key[0] not in full}
-        if not need: break
-        full.update(players(sorted(need), CARD, 18))
-
-    index = {}
-    def add(key):
-        slug, k = key; a, c, g = pool[key], cards[slug], games[k]; p = full.get(slug)
-        if not p: return None
-        if key not in index:
-            mins = [m for m in ((s or {}).get("minsPlayed") or 0 for s in p["gameStats"] or []) if m > 0][:5]; mins = sum(mins) / len(mins) if mins else None
-            odds = p["nextClassicFixturePlayingStatusOdds"] if a["first"] else None
-            play = (odds["starterOddsBasisPoints"] + odds["substituteOddsBasisPoints"]) / 1e4 if odds else cal["p_play"][min(a["avg"][2], 5)]
-            f, why = (1.0, "") if a["xi"] else availability(p, g["t"], g["league"])
-            index[key] = len(out["players"])
-            out["players"].append(dict(s=slug, n=p["displayName"], p=c["pos"], b=c["boosts"][:4], g=k, h=1 - a["side"], xi=int(a["xi"]), pp=round(1.0 if a["xi"] else min(1.0, play) * f, 3), av=why, pic=p["squaredPictureUrl"] or "",
-                                       mu=round(points(c["pos"], a["avg"], a["xg"], mins, cal, cal["w"]), 2), mx=round(points(c["pos"], a["avg"], a["xg"], mins, cal, cal["w_xi"]), 2)))
-        return index[key]
-    out["games"] = [dict(id=g["id"], t=g["t"].isoformat().replace("+00:00", "Z"), day=g["day"], league=g["league"], h=list(g["teams"][0]), a=list(g["teams"][1]), xi=[starters[k, 0] is not None, starters[k, 1] is not None]) for k, g in enumerate(games)]
-    by_day = {}
-    for w, slate in enumerate(slates):
-        pl = [i for pos in ("GK", "DEF", "MID", "FWD") for i in map(add, chosen[w, pos]) if i is not None]
-        out["slates"].append(dict(id=out["games"][at[slate[0]["id"]]]["t"], day=slate[0]["day"], kind="tanda", games=[at[g["id"]] for g in slate], pl=pl)); by_day.setdefault(slate[0]["day"], []).append(out["slates"][-1])
-    for day, l in by_day.items():                                   # tot el dia, per si no pots entrar a l'app abans de cada partit
-        if len(l) < 2: continue
-        value = lambda i: -out["players"][i]["pp"] * (out["players"][i]["mx"] if out["players"][i]["xi"] else out["players"][i]["mu"]) * (1 + out["players"][i]["b"][0] / 100)
-        pl = [i for pos in ("GK", "DEF", "MID", "FWD") for i in sorted((i for s in l for i in s["pl"] if out["players"][i]["p"] == pos), key=value)[:PER_POS]]
-        out["slates"].append(dict(id="dia-" + day, day=day, kind="dia", games=[k for s in l for k in s["games"]], pl=pl))
-    off.update({(slug, k): "està sancionat" if why == "Sancionat" else "està lesionat" for slug, k in pool if slug in full and not pool[slug, k]["xi"] for f, why in [availability(full[slug], games[k]["t"], games[k]["league"])] if f == 0})
-    out["off"] = [[slug, k, why] for (slug, k), why in off.items()]
-    print(f"{len(slates)} tandes, {len(out['players'])} jugadors, {sum(p['xi'] for p in out['players'])} titulars confirmats")
+def person(p, club, d):
+    """Fitxa curta d'un jugador. a: partits i mitjana dels últims 40 i dels últims 5; m: minuts; o: probabilitat de sortir de titular i de suplent al pròxim partit;
+    i: lesions [dubte, fins quan]; x: competicions on està sancionat (buit: totes). d: les dades del detall, si s'han demanat."""
+    pos = POS.get((p.get("anyPositions") or [""])[0])
+    if not pos: return None
+    out = dict(s=p["slug"], n=p["displayName"], p=pos, c=club, a=[min(p["lastFortySo5Appearances"] or 0, 40), round(p["l40"] or 0, 1), p["lastFiveSo5Appearances"] or 0, round(p["l5"] or 0, 1)])
+    if p["squaredPictureUrl"]: out["f"] = p["squaredPictureUrl"].replace(PICTURES, "")
+    mins = [m for m in ((s or {}).get("minsPlayed") or 0 for s in d.get("gameStats") or []) if m > 0][:5]; odds = d.get("nextClassicFixturePlayingStatusOdds")
+    if mins: out["m"] = round(sum(mins) / len(mins), 1)
+    if odds: out["o"] = [round(odds[k] / 1e4, 3) for k in ("starterOddsBasisPoints", "substituteOddsBasisPoints")]
+    hurt = [[int(any(w in (i.get("status") or "").lower() for w in ("doubt", "question", "probable"))), i.get("expectedEndDate")] for i in d.get("activeInjuries") or []]
+    ban = [SHORT.get(c, c) for c in ((s.get("competition") or {}).get("displayName") or "" for s in d.get("activeSuspensions") or [])]
+    if hurt: out["i"] = hurt
+    if ban: out["x"] = ban
     return out
 
-# ---------- Cal tornar a calcular? ----------
+def build(now, cal_path="calibration.json"):
+    with open(cal_path, encoding="utf-8") as f: cal = json.load(f)
+    out = dict(v=VERSION, generated=now.isoformat(timespec="seconds"), cards_at=read("collection.date") or None, set=None, pictures=PICTURES, games=[], clubs={}, players=[], params=dict(
+        captain=0.5, lives=4, game_len_h=2.0, window=45, per_pos=14, xi_min=60, save_from=440, good=0.75, min=0.5, base_xg=BASE_XG, shrink=SHRINK, att=ATT, dfn=DEF, **{k: v for k, v in cal.items() if k != "n_rows"}))
+    cset = current_set()
+    if not cset: return out
+    out["set"] = {k: cset[k] for k in ("slug", "name", "end", "last")}; games = next_games(cset, now) if ts(cset["end"]) > now else []
+    print(f"{cset['name']}: {len(games)} partits en {len({g['day'] for g in games})} dies" + ("" if KEY else ", sense clau"))
+    if not games: return out
+    ready = [g["id"] for g in games if any(g["xi"])]; xi = official(ready) if ready else {}
+    out["games"] = [dict(id=g["id"], t=g["t"].isoformat().replace("+00:00", "Z"), day=g["day"], league=g["league"], h=g["teams"][0], a=g["teams"][1], xg=[round(x, 2) for x in g["xg"]], odds=int(g["odds"]), st=xi.get(g["id"], [None, None])) for g in games]
+    teams = squads(sorted({t[0] for g in games for t in g["teams"]}), LIGHT + " " + DETAIL if KEY else LIGHT, 14 if KEY else 1)
+    detail = {p["slug"]: p for t in teams.values() for p in t["players"]}
+    if not KEY:                                                     # sense clau, el detall només dels que juguen habitualment
+        detail = players(sorted(p["slug"] for t in teams.values() for p in t["players"] if p["lastFiveSo5Appearances"] or (p["lastFortySo5Appearances"] or 0) >= 15), DETAIL, 22)
+    seen, on = set(), {s for g in out["games"] for l in g["st"] if l for s in l}
+    for club, t in sorted(teams.items()):
+        out["clubs"][club] = [t["name"], t["color"], t["picture"]]
+        for p in t["players"]:
+            if not (p["lastFortySo5Appearances"] or p["lastFiveSo5Appearances"] or p["slug"] in on): continue      # no juga mai
+            q = person(p, club, detail.get(p["slug"], {}))
+            if q and q["s"] not in seen: seen.add(q["s"]); out["players"].append(q)
+    print(f"{len(out['players'])} jugadors de {len(teams)} equips, {len(detail)} amb detall; {sum(s is not None for g in out['games'] for s in g['st'])} onzes confirmats")
+    return out
+
+def mine(user, set_slug):
+    """La col·lecció de l'usuari per a la pàgina: posició i boost de cada unitat."""
+    cards = load_cards("collection.csv", set_slug, user, read("collection.date"))
+    return dict(u=user.lower(), name=user, set=set_slug, at=dt.datetime.now(UTC).isoformat(timespec="seconds"), cards={k: [c["pos"], c["boosts"]] for k, c in sorted(cards.items())})
+
+# ---------- Cal tornar a baixar les dades? ----------
 def should_run(live, now):
     """(sí o no, motiu, si cal baixar també la col·lecció). live: el data.json publicat, o None."""
     if not live or live.get("v") != VERSION: return True, "encara no hi ha dades d'aquesta versió", False
     age = (now - ts(live["generated"])).total_seconds() / 3600; cards = (now - ts(live["cards_at"])).total_seconds() / 3600 if live.get("cards_at") else 1e9
     todo = [g for g in live["games"] if ts(g["t"]) > now]; soon = min((ts(g["t"]) for g in todo), default=None); hours = (soon - now).total_seconds() / 3600 if soon else 1e9
-    near = [g for g in todo if ts(g["t"]) - now <= dt.timedelta(minutes=XI_MIN) and not all(g["xi"])]
+    near = [g for g in todo if ts(g["t"]) - now <= dt.timedelta(minutes=XI_MIN) and not all(g["st"])]
     if near:
         fresh = games_by_id([g["id"] for g in near], "homeFormation { startingLineupAvailable } awayFormation { startingLineupAvailable }", 40)
         for g in near:
             f = fresh.get(g["id"])
-            if f and [f["homeFormation"]["startingLineupAvailable"], f["awayFormation"]["startingLineupAvailable"]] != g["xi"]: return True, "han sortit onzes nous", False
+            if f and [f["homeFormation"]["startingLineupAvailable"], f["awayFormation"]["startingLineupAvailable"]] != [x is not None for x in g["st"]]: return True, "han sortit onzes nous", False
     if cards >= CARDS_H and hours > 2: return True, "toca repassar la col·lecció", True
-    if any(ts(g["t"]) <= now for g in live["games"]) and age > 0.5: return True, "ja ha començat una tanda", False
     if age >= (MAX_AGE_H if hours < 15 else 12): return True, f"les dades tenen {age:.0f} hores", False
     return False, "res de nou", False
 
 def read_live(url):
     try:
-        with urllib.request.urlopen(urllib.request.Request(f"{url}?t={int(time.time())}", headers={"User-Agent": "arcade-lineups/4", "Cache-Control": "no-cache"}), timeout=30) as r: return json.load(r)
+        with urllib.request.urlopen(urllib.request.Request(f"{url}?t={int(time.time())}", headers={"User-Agent": "arcade-lineups/5", "Cache-Control": "no-cache"}), timeout=30) as r: return json.load(r)
     except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as e: print(f"Sense dades publicades ({e})", file=sys.stderr); return None
 
 def main():
@@ -321,10 +294,11 @@ def main():
         print(f"calcula={'si' if run else 'no'}\ncartes={'si' if cards else 'no'}\nmotiu={why}")
     elif a[0] == "cartes": fetch_cards(a[1], "collection.csv", now)
     else:
-        out = build(now)
-        os.makedirs(os.path.dirname(a[1]) or ".", exist_ok=True)
-        with open(a[1], "w", encoding="utf-8") as f: json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-        print(f"Escrit {a[1]}")
+        user, out = read("usuari.txt"), build(now); os.makedirs(f"{a[1]}/u", exist_ok=True)
+        files = {f"{a[1]}/data.json": out, **({f"{a[1]}/u/{user.lower()}.json": mine(user, out["set"]["slug"])} if user and out["set"] else {})}
+        for path, x in files.items():
+            with open(path, "w", encoding="utf-8") as f: json.dump(x, f, ensure_ascii=False, separators=(",", ":"))
+            print(f"Escrit {path}: {os.path.getsize(path) // 1024} KB")
 
 if __name__ == "__main__":
     try: main()

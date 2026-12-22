@@ -2,15 +2,14 @@
 
 App per triar les alineacions de Sorare Arcade: https://jaumevr86-sorare.github.io/arcade/
 
-GitHub la manté al dia tot sol. No cal tenir cap ordinador encès.
+Cadascú hi posa el seu usuari de Sorare i veu les quatre millors alineacions amb les seves cartes. GitHub la manté al dia tot sol: no cal tenir cap ordinador encès.
 
 ## Què fa sola
 
-- **Cada 15 minuts, de les 10 a les 22 h** (hora d'hivern) mira si han sortit onzes oficials. Si n'hi ha de nous, torna a calcular i publica la pàgina.
-- **Cada matinada** torna a baixar tota la col·lecció de cartes. Les cartes noves també es detecten a cada actualització.
-- Prepara els dos pròxims dies amb partits, agrupats en franges: partits que comencen amb menys de 45 minuts de diferència.
-
-A l'app pots triar una franja, tot el dia o, amb el botó **Combina**, les franges que vulguis, del mateix dia o de dies diferents.
+- **Cada 15 minuts, de les 10 a les 22 h** (hora d'hivern) mira si han sortit onzes oficials. Si n'hi ha de nous, torna a baixar les dades i publica la pàgina.
+- **L'hora abans de cada partit**, l'app oberta demana els onzes al servidor cada mig minut.
+- **Les cartes** es llegeixen de Sorare el primer cop que algú hi entra, i després cada sis hores.
+- Hi ha els partits de les dues setmanes següents, agrupats en franges: partits que comencen amb menys de 45 minuts de diferència.
 
 Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts tard.
 
@@ -18,23 +17,24 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 
 1. A dalt, obre [Actions → Actualitza](../../actions/workflows/update.yml).
 2. Prem **Run workflow** i, al requadre que s'obre, el botó verd **Run workflow**.
-3. En uns 4 minuts la pàgina tindrà les dades noves. Per repassar també tota la col·lecció, marca abans la casella: són 4 minuts més.
+3. En uns 2 minuts la pàgina tindrà les dades noves.
 
 ## Si alguna cosa falla
 
 | Què veus | Què vol dir |
 | --- | --- |
-| «Encara no hi ha dades» | El primer càlcul no ha acabat. Mira [Actions](../../actions). |
-| «Són antigues» al peu de l'app | Fa més de 13 hores que no s'actualitza. Fes-ho a mà. |
+| «Ara no hi ha dades» | La pàgina no s'ha publicat bé. Mira [Actions](../../actions). |
+| «Ara no es poden llegir les cartes» | El servidor o Sorare no responen. Obre [l'estat del servidor](https://arcade-alpha-eight.vercel.app/api/estat): hi ha de dir `"clau":true`. |
 | No s'actualitza sola | GitHub atura els horaris si el repositori passa 60 dies sense canvis. Obre [Actions → Actualitza](../../actions/workflows/update.yml) i prem **Enable workflow**. |
 
 ## Fitxers
 
 | Fitxer | Què hi ha |
 | --- | --- |
-| `docs/` | La pàgina: `index.html`, el motor `engine.js`, les imatges i les icones |
-| `arcade.py` | Baixa de Sorare els partits, els onzes, les mitjanes i les cartes |
-| `lineups.js` | Tria les alineacions de cada franja i nivell |
+| `docs/` | La pàgina: `index.html`, `app.css`, `app.js`, el motor `engine.js`, el seu fil de càlcul `worker.js`, lletra, fum i icones |
+| `api/` | El servidor, a Vercel: cartes de cada usuari, onzes al moment i fitxes dels jugadors |
+| `arcade.py` | Baixa de Sorare els partits, els onzes i les mitjanes dels jugadors |
+| `comprova.js` | Prova les alineacions amb les dades noves abans de publicar-les |
 | `calibration.json` | Pesos i dispersió del model, calculats amb partits reals |
 | `collection.csv`, `usuari.txt` | Les cartes i l'usuari públic de Sorare |
 | `eines/` | Programes per tornar a calibrar i per comprovar el model amb jornades passades |
@@ -48,3 +48,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 4. Fins a quatre alineacions alhora. Dins d'una mateixa alineació no repeteix mai cap jugador; en alineacions diferents, tantes vegades com unitats tinguis.
 
 Les fotos són les oficials de Sorare i es carreguen dels seus servidors. Aquest projecte no té cap relació amb Sorare.
+
+## La clau de Sorare
+
+La clau de l'API no és a cap fitxer. Es desa a Vercel (Settings, Environment Variables) i a GitHub (Settings, Secrets and variables, Actions), sempre amb el nom `SORARE_KEY`. Si se n'ha de fer una de nova, s'ha de canviar als dos llocs.

@@ -64,13 +64,17 @@ jobs:
           git add collection.csv collection.date
           git commit -m "Col·lecció del $(date -u +%d/%m/%Y)" && git push || echo "::warning::No s'ha pogut desar la col·lecció"
       - id: dades
-        name: Partits, onzes i alineacions
+        name: Partits, onzes i jugadors
         env:
           PROGRAMAT: ${{ github.event_name == 'schedule' }}
+          SORARE_KEY: ${{ secrets.SORARE_KEY }}      # opcional: amb la clau es baixa tot en menys d'un minut
         run: |
-          if python3 arcade.py dades docs/data.json && node lineups.js docs/data.json; then echo "publica=si" >> "$GITHUB_OUTPUT"
+          if python3 arcade.py dades docs && node comprova.js docs; then echo "publica=si" >> "$GITHUB_OUTPUT"
           elif [ "$PROGRAMAT" = true ]; then echo "::warning::No s'ha pogut calcular; es tornarà a provar d'aquí a 15 minuts"
           else exit 1; fi
+      - if: steps.dades.outputs.publica == 'si'
+        name: Marca la versió, perquè el mòbil no barregi fitxers nous i vells
+        run: sed -i -E "s/(href|src)=\"(app\.css|engine\.js|app\.js)\"/\1=\"\2?v=${GITHUB_SHA::7}\"/" docs/index.html && grep -c "?v=" docs/index.html
       - if: steps.dades.outputs.publica == 'si'
         uses: actions/upload-pages-artifact@v5
         with:
@@ -100,6 +104,6 @@ jobs:
         env:
           PAGINA: ${{ steps.pagina.outputs.page_url }}
         run: |
-          for f in "" engine.js assets.js data.json; do curl -sS -o /tmp/f -w "$f %{http_code} %{size_download} bytes\n" "$PAGINA$f?t=$(date +%s)"; done
+          for f in "" app.css engine.js worker.js app.js data.json; do curl -sS -o /tmp/f -w "$f %{http_code} %{size_download} bytes\n" "$PAGINA$f?t=$(date +%s)"; done
           curl -sSI "${PAGINA}data.json?t=$(date +%s)" | grep -iE '^(age|cache-control|x-cache|last-modified):' || true
-          python3 -c 'import json; d = json.load(open("/tmp/f")); print("dades de", d["generated"], "-", len(d["slates"]), "tandes")'
+          python3 -c 'import json; d = json.load(open("/tmp/f")); print("dades de", d["generated"], "-", len(d["games"]), "partits i", len(d["players"]), "jugadors")'
