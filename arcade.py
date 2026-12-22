@@ -12,7 +12,7 @@ URL = "https://api.sorare.com/graphql"
 KEY = os.environ.get("SORARE_KEY", "").strip()
 PAUSE = 0.32 if KEY else 3.2     # segons entre crides: Sorare n'accepta 200 per minut amb clau i 20 sense
 VERSION = 5                      # versió del format de data.json
-DAYS = 14                        # dies que es preparen, comptant avui
+DAYS = 8                         # dies que es preparen, comptant avui: la pàgina mira fins a una setmana
 DAY_START_H = 7                  # un dia d'Arcade va de les 7:00 a les 7:00 UTC
 XI_MIN = 85                      # minuts abans d'un partit a partir dels quals es mira si ha sortit l'onze
 MAX_AGE_H = 3                    # amb partits el mateix dia, les dades es refan cada 3 hores encara que no surtin onzes
@@ -96,11 +96,12 @@ GAME = f"""homeTeam {TEAM} awayTeam {TEAM} homeFormation {{ startingLineupAvaila
   homeStats {{ ... on FootballTeamGameStats {{ winOddsBasisPoints drawOddsBasisPoints loseOddsBasisPoints }} }}"""
 
 def next_games(cset, now):
-    """Partits d'Arcade dels pròxims dies, encara per començar."""
-    last = arcade_day(now + dt.timedelta(days=DAYS)); days = [d for d in cset["days"] if arcade_day(now) <= d < last]; step = 14 if KEY else 2; found = []
-    for i in range(0, len(days), step):
-        raw = day_games(days[i:i + step]); info = games_by_id([g for d in raw.values() for g, t, _ in d if t > now], GAME, 100 if KEY else 20)
-        for day in days[i:i + step]:
+    """Partits d'Arcade dels pròxims dies, encara per començar. Si no n'hi ha cap, els del primer dia que ve."""
+    last = arcade_day(now + dt.timedelta(days=DAYS)); days = [d for d in cset["days"] if d >= arcade_day(now)]; near = [d for d in days if d < last]; step = DAYS if KEY else 2; found = []
+    for part in [near[i:i + step] for i in range(0, len(near), step)] + [[d] for d in days if d >= last]:
+        if found and part[0] >= last: break
+        raw = day_games(part); info = games_by_id([g for d in raw.values() for g, t, _ in d if t > now], GAME, 100 if KEY else 20)
+        for day in part:
             for gid, t, league in raw[day]:
                 g = info.get(gid)
                 if not g or not (g["homeTeam"] or {}).get("slug") or not (g["awayTeam"] or {}).get("slug"): continue

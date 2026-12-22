@@ -9,9 +9,17 @@ Cadascú hi posa el seu usuari de Sorare i veu les quatre millors alineacions am
 - **Cada 15 minuts, de les 10 a les 22 h** (hora d'hivern) mira si han sortit onzes oficials. Si n'hi ha de nous, torna a baixar les dades i publica la pàgina.
 - **L'hora abans de cada partit**, l'app oberta demana els onzes al servidor cada mig minut.
 - **Les cartes** es llegeixen de Sorare el primer cop que algú hi entra, i després cada sis hores.
-- Hi ha els partits de les dues setmanes següents, agrupats en franges: partits que comencen amb menys de 45 minuts de diferència.
+- Hi ha els partits dels pròxims set dies, agrupats en franges: partits que comencen amb menys de 45 minuts de diferència.
 
 Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts tard.
+
+## Com es fa servir
+
+- **Els quatre botons de baix** són les quatre alineacions. També pots lliscar amb el dit d'una a l'altra.
+- **El selector d'hores** diu fins quan es miren partits: 24 h, 48 h… fins a una setmana. Una mateixa alineació pot barrejar jugadors de tots els partits que hi entren. Toca la línia de sota per treure o afegir partits un a un.
+- **Toca un jugador** per veure els que poden ocupar el seu lloc, de més a menys punts esperats. **Mantén-lo premut** per obrir-ne la fitxa.
+- **Toca el nivell** per canviar-lo i dir quantes vides et queden.
+- **Marca les alineacions que enviïs** amb «Enviada?». Si algú no surt a l'onze, l'app avisa i proposa el canvi. L'enviament es fa a Sorare: l'app no hi pot escriure.
 
 ## Actualitzar-la a mà
 
@@ -52,3 +60,5 @@ Les fotos són les oficials de Sorare i es carreguen dels seus servidors. Aquest
 ## La clau de Sorare
 
 La clau de l'API no és a cap fitxer. Es desa a Vercel (Settings, Environment Variables) i a GitHub (Settings, Secrets and variables, Actions), sempre amb el nom `SORARE_KEY`. Si se n'ha de fer una de nova, s'ha de canviar als dos llocs.
+
+© 2026 Jaumevr86, creador i desenvolupador de l'app.
