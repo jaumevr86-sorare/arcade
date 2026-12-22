@@ -55,6 +55,8 @@ jobs:
       publica: ${{ steps.dades.outputs.publica }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0                               # per saber de quan és l'últim canvi de la pàgina
       - name: Baixa la col·lecció
         if: needs.mira.outputs.cartes == 'si'
         run: |
@@ -74,7 +76,9 @@ jobs:
           else exit 1; fi
       - if: steps.dades.outputs.publica == 'si'
         name: Marca la versió, perquè el mòbil no barregi fitxers nous i vells
-        run: sed -i -E "s/(href|src)=\"(app\.css|engine\.js|app\.js)\"/\1=\"\2?v=${GITHUB_SHA::7}\"/" docs/index.html && grep -c "?v=" docs/index.html
+        run: |
+          sed -i -E "s/(href|src)=\"(app\.css|engine\.js|app\.js)\"/\1=\"\2?v=${GITHUB_SHA::7}\"/; s/<html lang=\"ca\"/& data-v=\"$(git log -1 --format=%cI -- docs)\"/" docs/index.html
+          grep -c "?v=" docs/index.html && grep "data-v=" docs/index.html
       - if: steps.dades.outputs.publica == 'si'
         uses: actions/upload-pages-artifact@v5
         with:

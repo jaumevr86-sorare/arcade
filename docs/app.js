@@ -11,7 +11,11 @@ const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), clip = (x, a, b) => Ma
 const local = (t, o) => new Date(t).toLocaleString("ca-ES", o), hour = t => local(t, { hour: "2-digit", minute: "2-digit" }), ymd = t => local(t, { year: "numeric", month: "2-digit", day: "2-digit" });
 const near = t => ymd(t) === ymd(Date.now()) ? "avui" : ymd(t) === ymd(Date.now() + DAY) ? "demà" : "", wd = t => local(t, { weekday: "short" }), dayShort = t => near(t) || `${wd(t)} ${local(t, { day: "numeric" })}`;
 const at = t => (/^0?1:/.test(hour(t)) ? "a la " : "a les ") + hour(t), dels = t => at(t).replace("a ", "de "), dayLong = t => near(t) || local(t, { weekday: "long" }) + " " + local(t, { day: "numeric" }), when = t => `${dayLong(t)} ${at(t)}`;
-const BY = `<p class="by">© ${new Date().getFullYear()} Jaumevr86. <span>Creador i desenvolupador de l'app.</span></p>`; $("credit").outerHTML = BY.replace("<p", '<p id="credit"');
+const YEARS = "2026" + (new Date().getFullYear() > 2026 ? "–" + new Date().getFullYear() : ""), BY = `<p class="by">© ${YEARS} Jaumevr86. <span>Creador i desenvolupador de l'app.</span></p>`;
+// Peu de totes les pantalles. El que porta «wide» només surt on hi ha lloc
+const since_ = t => ymd(t) === ymd(Date.now()) ? dels(t) : ymd(t) === ymd(Date.now() - DAY) ? "d'ahir, " + hour(t) : `del ${local(t, { day: "numeric", month: "numeric" })}, ${hour(t)}`;
+const foot = () => `<span>© ${YEARS} Jaumevr86</span><span class="wide">Creador i desenvolupador de l'app</span><span class="wide">Sense relació amb Sorare</span>${D ? `<span class="fresh">Dades ${since_(D.generated)}</span>` : ""}<button data-about>Sobre l'app</button>`;
+const footer = () => { const el = $("foot"), h = foot(); if (el.html !== h) el.innerHTML = el.html = h; };
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
@@ -197,11 +201,11 @@ function checkSent() {
 
 // ---------- Pantalla ----------
 function render(way = 0) {
-  if (!SQ) return; sweep(); const all = openSlots(); $("none").hidden = !!all.length; app.hidden = !all.length; if (!all.length) { $("none").innerHTML = nothing(); return; }
+  if (!SQ) return; sweep(); const all = openSlots(); $("none").hidden = !!all.length; app.hidden = !all.length; if (!all.length) { $("none").innerHTML = nothing() + `<footer class="foot">${foot()}</footer>`; return; }
   if (alarm && !pick) { state.target = +alarm[0]; focus = alarm[1]; alarm = null; touch(); } SEL = chosen().map(s => s.id);
   hours(); const r = answer(SEL, state.target); app.classList.toggle("wait", !r); if (r) R = r; pump(); if (!R) return;
   const n = left(); T4 = [...inPlay().map(x => ({ live: x })), ...R.list.slice(0, n).map(t => ({ t }))]; if (r && focus !== null) { const k = T4.findIndex(z => z.t && z.t.k === focus); if (k >= 0) cur = k; focus = null; } cur = clip(cur, 0, Math.max(0, T4.length - 1));
-  stage(way); tiles(); summary(); coach(); if (pick) picker(); save();
+  stage(way); tiles(); summary(); coach(); footer(); if (pick) picker(); save();
 }
 const nothing = () => !D.set ? "<h2>Ara no hi ha cap temporada d'Arcade en marxa</h2><p class=\"mut\">Quan Sorare n'obri una de nova, aquí sortiran els partits.</p>"
   : `<h2>No queden partits</h2><p class="mut">${+new Date(D.set.last) < Date.now() ? `La temporada ${esc(D.set.name)} ja no té més partits.` : "Els dels pròxims dies arribaran sols."}</p>`;
@@ -238,7 +242,7 @@ function stage(way) {
   if (!v) { team = []; cast([], way); $("names").innerHTML = ""; $("odds").hidden = true; return; }
   $("odds").hidden = false; team = v.live ? columns(Object.values(v.live.who).map(x => ({ ...x, live: true })).sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot))) : five(v.t);
   const star = pick && team.find(x => x.i === pick.i) || team.find(x => x.cap) || team[0], g = glow(star.club), mixed = new Set(team.map(x => x.t)).size > 1, days = new Set(team.map(x => dayShort(x.t))).size > 1; $("stage").style.setProperty("--g", g); $("stage").dataset.sel = pick ? star.col : ""; if (g !== shown) { shown = g; smoke.color(g); } else smoke.redraw();
-  cast(team, way); $("names").innerHTML = team.map(x => { const [c, s] = status(x, mixed, days); return `<button class="who ${x.cap ? "cap" : ""} ${pick && pick.i === x.i ? "sel" : ""}" data-p="${x.live ? "" : x.i}" aria-label="${x.cap ? "Capità, " : ""}${ONE[x.slot]}: ${esc(x.n)}, ${esc(x.team)} contra ${esc(x.opp)}, ${Math.round(x.pt)} punts esperats${s ? ", " + s : ""}"><span class="pos ${x.slot === "EX" ? "ex" : ""}">${ONE[x.slot]}</span><span class="nm">${esc(short(x))}</span><span class="tm">${esc(brief(x.team))}</span><span class="vs">vs ${esc(brief(x.opp))}</span><span class="st ${c}">${s}</span><span class="pt">${Math.round(x.pt)}${x.w > 1.0001 ? `<em>+${Math.round((x.w - 1) * 100)}%</em>` : ""}</span></button>`; }).join("");
+  cast(team, way); $("names").innerHTML = team.map(x => { const [c, s] = status(x, mixed, days); return `<button class="who ${x.cap ? "cap" : ""} ${pick && pick.i === x.i ? "sel" : ""}" data-p="${x.live ? "" : x.i}" aria-label="${x.cap ? "Capità, " : ""}${ONE[x.slot]}: ${esc(x.n)}, ${esc(x.team)} contra ${esc(x.opp)}, ${Math.round(x.pt)} punts esperats${s ? ", " + s : ""}"><span class="pos ${x.slot === "EX" ? "ex" : ""}">${ONE[x.slot]}</span><span class="nm">${esc(short(x))}</span><span class="tm">${esc(brief(x.team))}</span><span class="vs">vs ${esc(brief(x.opp))}</span><span class="st ${c}">${s}</span><span class="pt">${Math.round(x.pt)}${x.w > 1.0001 || pick ? `<em>${boost(x.w)}</em>` : ""}</span></button>`; }).join("");
   if (v.live) { $("odds").innerHTML = `<b>En joc</b><small>fins ${at(v.live.until).replace(/^a /, "a ")}</small>`; $("odds").firstChild.v = undefined; } else { if (!$("odds").querySelector("small")) $("odds").innerHTML = "<b></b><small></small>"; count($("odds").querySelector("b"), v.t.p, x => pct(x)); $("odds").querySelector("small").textContent = "de passar"; }
   fit($("names"));
 }
@@ -292,19 +296,20 @@ function picker() {
   const v = view(); if (!v || v.live) return closePick(); if (!v.t.i.includes(pick.i)) { const x = team.find(x => x.slot === pick.slot) || team[0]; pick = { ...pick, i: x.i, slot: x.slot }; ranked = null; stage(0); }
   const t = v.t, p = P[pick.i], x = planOf()[t.k], own = edited(t), sent = x && x.sent, box = $("pick"), key = JSON.stringify([pick.i, pick.slot, SEL, state.target, t.i, t.cap, R.list.length, solved.size && question(SEL, state.target).key]); if (box.key !== key) { ranked = null; box.key = key; }
   if (!box.querySelector("#cands") || box.sent !== !!sent || box.slot !== pick.slot + t.k) {
-    box.slot = pick.slot + t.k; box.sent = !!sent; box.innerHTML = `<div class="ph"><h2></h2><button class="btn on" data-close><span>Fet</span></button></div><div class="acts"></div>${sent ? "" : `<div class="filt row ${pick.slot === "EX" ? "ex" : ""}"><input id="find" type="search" placeholder="Busca un jugador teu" aria-label="Busca un jugador teu" autocomplete="off">${pick.slot === "EX" ? ["", "DEF", "MID", "FWD"].map(k => `<button class="btn" data-filter="${k}"><span>${k ? MANY[k] : "Tots"}</span></button>`).join("") : ""}</div>`}${sent ? "" : `<div class="hd"><span>punts</span><span>passar</span></div>`}<div id="cands"></div>`; $("cands").scrollTop = 0;
+    box.slot = pick.slot + t.k; box.sent = !!sent; box.innerHTML = `<div class="ph"><h2></h2><button class="btn on" data-close><span>Fet</span></button></div><div class="acts"></div>${sent ? "" : `<div class="filt row ${pick.slot === "EX" ? "ex" : ""}"><input id="find" type="search" placeholder="Busca un jugador teu" aria-label="Busca un jugador teu" autocomplete="off">${pick.slot === "EX" ? ["", "DEF", "MID", "FWD"].map(k => `<button class="btn" data-filter="${k}"><span>${k ? MANY[k] : "Tots"}</span></button>`).join("") : ""}</div>`}${sent ? "" : `<div class="hd"><span>boost</span><span>punts</span><span>passar</span></div>`}<div id="cands"></div>`; $("cands").scrollTop = 0;
   }
   box.querySelector("h2").textContent = `${pick.slot === "EX" ? "5è home" : MANY[p.p]}: ara, ${short(p)}`;
   box.querySelector(".acts").innerHTML = sent ? `<p class="mut">Aquesta alineació està marcada com a enviada. Desmarca-la per canviar-la.</p>` : `<button class="btn ${t.cap === p.i ? "go" : ""}" data-cap="${p.i}" aria-pressed="${t.cap === p.i}"><span>${t.cap === p.i ? "És el capità" : "Capità"}</span></button><button class="btn" data-out="${esc(p.s)}"><span>No el vull</span></button>${own ? `<button class="btn" data-undo><span>Refés-la</span></button>` : ""}<button class="btn" data-card="${p.i}"><span>Fitxa</span></button>`;
   if (sent) { $("cands").innerHTML = ""; return; }
   if (!ranked) ranked = rivals(); box.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("on", b.dataset.filter === filter)); list();
 }
+const boost = w => w > 1.0001 ? `+${Math.round((w - 1) * 100)}%` : "0%";
 const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function list() {
   const t = view().t, l = ranked.filter(c => (!filter || c.p.p === filter) && (!term || plain(c.p.n + " " + c.p.team).includes(plain(term)))).slice(0, 60), dayed = new Set(l.map(c => dayShort(c.p.t))).size > 1, job = list.job = Symbol();
   $("cands").innerHTML = l.map(({ p, w, pt, no, full, held }) => {
     const now = p.i === pick.i, other = full && R.list.findIndex(z => z.k !== t.k && z.i.some(i => P[i].s === p.s)) + 1, [c, say] = state.out[p.s] ? ["bad", "Tret. Toca per tornar-lo"] : held ? ["", "Ja el tens enviat"] : other ? ["", `És a la ${other}`] : status(p, true, dayed);
-    return `<button class="card ${now ? "now" : ""} ${no ? "no" : ""}" style="--g:${glow(p.club)}" data-p="${p.i}" ${state.out[p.s] ? `data-back="${esc(p.s)}"` : now || p.off || held ? "data-info" : `data-swap="${p.i}"`} aria-label="${esc(p.n)}, ${esc(p.team)} contra ${esc(p.opp)}, ${Math.round(pt)} punts esperats"><span class="im">${pic(p)}</span><span class="tx"><b>${esc(short(p))}</b><small>${esc(brief(p.team))} vs ${esc(brief(p.opp))}</small><small class="${c}">${say}</small></span><span class="pt">${p.off ? "–" : Math.round(pt)}${w > 1.0001 && !no ? `<em>+${Math.round((w - 1) * 100)}%</em>` : ""}</span><span class="q" data-q="${p.i}">${no ? "" : now ? pct(t.p) : "…"}</span></button>`;
+    return `<button class="card ${now ? "now" : ""} ${no ? "no" : ""}" style="--g:${glow(p.club)}" data-p="${p.i}" ${state.out[p.s] ? `data-back="${esc(p.s)}"` : now || p.off || held ? "data-info" : `data-swap="${p.i}"`} aria-label="${esc(p.n)}, ${esc(p.team)} contra ${esc(p.opp)}, ${Math.round(pt)} punts esperats, boost ${boost(w)}"><span class="im">${pic(p)}</span><span class="tx"><b>${esc(short(p))}</b><small>${esc(brief(p.team))} vs ${esc(brief(p.opp))}</small><small class="${c}">${say}</small></span><span class="bo ${w > 1.0001 ? "" : "z"}">${boost(w)}</span><span class="pt">${p.off ? "–" : Math.round(pt)}</span><span class="q" data-q="${p.i}">${no ? "" : now ? pct(t.p) : "…"}</span></button>`;
   }).join("") || `<p class="mut">No tens cap jugador així en aquests partits.</p>`; load($("cands"));
   // Què passaria amb cadascun, sense aturar la pantalla
   const todo = l.filter(c => !c.no && c.p.i !== pick.i), step = () => { if (list.job !== job || !pick) return; const t0 = performance.now(); while (todo.length && performance.now() - t0 < 14) { const c = todo.shift(), q = c.q ??= score(swapped(t, pick.i, c.p.i, c.w)).p, el = $("cands").querySelector(`[data-q="${c.p.i}"]`); if (el) { el.textContent = pct(q); el.className = "q " + (q > t.p + .004 ? "good" : q < t.p - .004 ? "bad" : ""); } } if (todo.length) setTimeout(step, 0); }; setTimeout(step, 30);
@@ -369,7 +374,10 @@ function openLevel() {
 const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button id="me">Compte i cartes</button><button data-help>Com funciona</button></nav>${BY}`, "menu-sheet");
 const HELP = [["Les quatre alineacions", "Són els quatre botons de baix. També pots passar d'una a l'altra lliscant el dit sobre els jugadors."], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "Toca'l i tria'n un altre: surten de més a menys punts esperats, amb la probabilitat de passar que tindries. Mantén-lo premut per veure'n la fitxa."],
   ["«Enviada?»", "Marca-la quan l'hagis enviat a Sorare; l'app no hi pot escriure. Si algú no surt a l'onze, t'avisa i et proposa el canvi."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, la forma, els minuts, el rival i les quotes. El percentatge diu quantes vegades s'arriba al nivell."]];
-const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}<p class="mut" style="margin-top:22px">Aquesta app no té cap relació amb Sorare.</p>${BY}`, "help-sheet");
+const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}${BY}`, "help-sheet");
+const ABOUT = [["Autoria", `Creada i desenvolupada per Jaumevr86. © ${YEARS}, tots els drets reservats.`], ["Sorare", "És una app independent: Sorare no l'ha feta ni hi té cap relació. Les dades i les fotos dels jugadors venen de Sorare i són dels seus propietaris."],
+  ["Les teves dades", "No et demana contrasenya ni correu. Llegeix les cartes de l'usuari que escrius, que a Sorare són públiques. El nivell, les vides i les alineacions que marques es queden en aquest aparell."], ["Els càlculs", "Les probabilitats són estimacions fetes amb partits ja jugats. No asseguren cap resultat."]];
+const openAbout = () => { const v = document.documentElement.dataset.v, day = t => `${local(t, { day: "numeric", month: "long", year: "numeric" })}, ${hour(t)}`; open(`<h2>Sobre l'app</h2>${ABOUT.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}<p class="mut" style="margin-top:22px">${v ? `Versió: ${day(v)}.<br>` : ""}${D ? `Partits i jugadors: ${day(D.generated)}.` : ""}</p>`, "help-sheet"); };
 const ago = t => `${near(t) === "avui" ? "avui" : dayLong(t)} ${at(t)}`;
 function openMe() {
   const n = sum(Object.values(MY.cards).map(c => c[1].length)), app_ = matchMedia("(display-mode:standalone)").matches || navigator.standalone;
@@ -381,7 +389,7 @@ function openMe() {
 function hello(step = "user", msg = "") {
   const el = $("hello"); el.hidden = false; app.hidden = true; $("none").hidden = true; const bg = '<div class="fum"></div><div class="crew" aria-hidden="true"></div>', g = "#ff2d3f"; el.style.setProperty("--g", g);
   if (step === "user") {
-    el.innerHTML = `${bg}<form><h1>Arcade</h1><p>Les quatre millors alineacions amb les teves cartes de Sorare, amb la probabilitat de passar de nivell.</p><input id="user" aria-label="El teu usuari de Sorare" placeholder="El teu usuari de Sorare" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="${esc(state.user)}"><button class="btn go"><span>Entra</span></button><p class="err" role="alert">${esc(msg)}</p>${BY}</form>`;
+    el.innerHTML = `${bg}<form><h1>Arcade</h1><p>Les quatre millors alineacions amb les teves cartes de Sorare, amb la probabilitat de passar de nivell.</p><input id="user" aria-label="El teu usuari de Sorare" placeholder="El teu usuari de Sorare" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="${esc(state.user)}"><button class="btn go"><span>Entra</span></button><p class="err" role="alert">${esc(msg)}</p></form><footer class="foot">${foot()}</footer>`;
     el.querySelector("form").onsubmit = e => { e.preventDefault(); const u = $("user").value.trim().replace(/^@/, ""); if (u && MY && SQ && u.toLowerCase() === MY.u) { el.hidden = true; app.hidden = false; refreshCards().catch(() => {}); return render(1); } if (u) enter(u); };
   }
   if (step === "read") el.innerHTML = `${bg}<div class="box"><h2>Llegint les cartes de ${esc(msg)}</h2><div class="prog"><i></i></div><p id="read" aria-live="polite">Connectant amb Sorare</p></div>`;
@@ -447,7 +455,7 @@ document.addEventListener("contextmenu", e => { if (e.target.closest("input")) r
 document.addEventListener("click", async e => {
   if (held) { held = false; e.preventDefault(); return; } const q = s => e.target.closest(s); let b;
   if (e.target === dlg) return dlg.close(); if (q("[data-close]")) return q("#dlg") ? dlg.close() : closePick();
-  if (q("#menu")) return openMenu(); if (q("#home") || q("[data-home]")) { if (dlg.open) dlg.close(); return hello(); } if (q("[data-help]")) return openHelp();
+  if (q("#menu")) return openMenu(); if (q("#home") || q("[data-home]")) { if (dlg.open) dlg.close(); return hello(); } if (q("[data-help]")) return openHelp(); if (q("[data-about]")) return openAbout();
   // Nivell i vides
   if (q("#level") || q("[data-level]")) { if (q("#dlg")) dlg.close(); return pick ? 0 : openLevel(); }
   if (b = q("[data-t]")) { if (state.target !== +b.dataset.t) state.lives = LIVES; state.target = +b.dataset.t; cur = 0; touch(); dlg.close(); return render(1); }
