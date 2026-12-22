@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "servidor",
+  "regions": ["cdg1"],
+  "functions": { "api/*.mjs": { "maxDuration": 60 } }
+}
