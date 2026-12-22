@@ -193,7 +193,7 @@ function render(way = 0) {
   stage(way); tiles(); summary(); coach(); if (pick) picker(); save();
 }
 const nothing = () => !D.set ? "<h2>Ara no hi ha cap temporada d'Arcade en marxa</h2><p class=\"mut\">Quan Sorare n'obri una de nova, aquí sortiran els partits.</p>"
-  : `<h2>No queden partits</h2><p class="mut">${+new Date(D.set.end) < Date.now() + 2 * DAY ? `La temporada ${esc(D.set.name)} s'acaba ${when(D.set.end)}.` : "Els dels pròxims dies arribaran sols."}</p>`;
+  : `<h2>No queden partits</h2><p class="mut">${+new Date(D.set.last) < Date.now() ? `La temporada ${esc(D.set.name)} ja no té més partits.` : "Els dels pròxims dies arribaran sols."}</p>`;
 let seen = null;                            // dia que es veu a la filera de franges
 function days() {
   const n = state.wide ? 14 : 7, d0 = today(), open = openSlots(), sel = new Set(chosen().map(s => s.day)); if (!seen || !open.some(s => s.day === seen)) seen = [...sel][0] || open[0].day;
@@ -349,7 +349,7 @@ function openLevel() {
 const ago = t => `${near(t) === "avui" ? "avui" : dayLong(t)} ${at(t)}`;
 function openMe() {
   const n = sum(Object.values(MY.cards).map(c => c[1].length)), app_ = matchMedia("(display-mode:standalone)").matches || navigator.standalone;
-  open(`<h2>${esc(MY.name)}</h2><p style="margin-top:10px">${n.toLocaleString("ca-ES")} cartes${D.set ? ` de la temporada ${esc(D.set.name)}, que s'acaba el ${local(D.set.end, { day: "numeric", month: "long" })}` : ""}.</p><p class="mut">Cartes llegides ${ago(MY.at)}. Partits i quotes, ${ago(D.generated)}.</p>
+  open(`<h2>${esc(MY.name)}</h2><p style="margin-top:10px">${n.toLocaleString("ca-ES")} cartes${D.set ? ` de la temporada ${esc(D.set.name)}, amb partits fins al ${local(D.set.last, { day: "numeric", month: "long" })}` : ""}.</p><p class="mut">Cartes llegides ${ago(MY.at)}. Partits i quotes, ${ago(D.generated)}.</p>
     <div class="list"><button class="btn" data-reread><span>Torna a llegir les meves cartes</span></button>${Object.keys(state.out).length || Object.keys(state.plans).length ? `<button class="btn" data-reset><span>Esborra els canvis que he fet</span></button>` : ""}<button class="btn" data-user><span>Canvia d'usuari</span></button></div><p id="note" class="mut" style="margin-top:14px" aria-live="polite">${app_ ? "" : "Per tenir-la com una app: Comparteix, i Afegeix a la pantalla d'inici."}</p>`);
 }
 

@@ -82,8 +82,8 @@ def arcade_day(t): return (t - dt.timedelta(hours=DAY_START_H)).date().isoformat
 
 # ---------- Partits ----------
 def current_set():
-    s = data(call("{ cardSet { currentSet(sport: FOOTBALL) { slug name endDate lastGameDate matchdays { date } } } }"))["cardSet"]["currentSet"]
-    return s and dict(slug=s["slug"], name=s["name"], end=s["endDate"], last=s["lastGameDate"], days=[d["date"] for d in s["matchdays"]])
+    s = data(call("{ cardSet { currentSet(sport: FOOTBALL) { slug name lastGameDate matchdays { date } } } }"))["cardSet"]["currentSet"]
+    return s and dict(slug=s["slug"], name=s["name"], last=s["lastGameDate"], days=[d["date"] for d in s["matchdays"]])
 
 def day_games(days):
     """Partits d'aquests dies que compten a Arcade: {dia: [(id, inici, lliga)]}."""
@@ -241,7 +241,7 @@ def build(now, cal_path="calibration.json"):
         captain=0.5, lives=4, game_len_h=2.0, window=45, per_pos=14, xi_min=60, save_from=440, good=0.75, min=0.5, base_xg=BASE_XG, shrink=SHRINK, att=ATT, dfn=DEF, **{k: v for k, v in cal.items() if k != "n_rows"}))
     cset = current_set()
     if not cset: return out
-    out["set"] = {k: cset[k] for k in ("slug", "name", "end", "last")}; games = next_games(cset, now) if ts(cset["end"]) > now else []
+    out["set"] = {k: cset[k] for k in ("slug", "name", "last")}; games = next_games(cset, now) if cset["last"] and ts(cset["last"]) > now else []
     print(f"{cset['name']}: {len(games)} partits en {len({g['day'] for g in games})} dies" + ("" if KEY else ", sense clau"))
     if not games: return out
     ready = [g["id"] for g in games if any(g["xi"])]; xi = official(ready) if ready else {}
