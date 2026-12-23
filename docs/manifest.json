@@ -1,6 +1,6 @@
 {
-  "name": "Arcade alineacions",
-  "short_name": "Arcade",
+  "name": "Big Chance",
+  "short_name": "Big Chance",
   "lang": "ca",
   "start_url": "./",
   "scope": "./",
@@ -17,6 +17,12 @@
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "icon-mask.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

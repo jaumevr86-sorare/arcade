@@ -1,4 +1,6 @@
-# Arcade alineacions
+# Big Chance
+
+![Big Chance](docs/compartir.jpg)
 
 App per triar les alineacions de Sorare Arcade: https://jaumevr86-sorare.github.io/arcade/
 
@@ -43,7 +45,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 
 | Fitxer | Què hi ha |
 | --- | --- |
-| `docs/` | La pàgina: `index.html`, `app.css`, `app.js`, el motor `engine.js`, el seu fil de càlcul `worker.js`, lletra, fum i icones |
+| `docs/` | La pàgina: `index.html`, `app.css`, `app.js`, el motor `engine.js`, el seu fil de càlcul `worker.js`, el logo (`logo.svg` i `pilota.svg`), lletra, fum i icones |
 | `api/` | El servidor, a Vercel: cartes de cada usuari, onzes i punts al moment i fitxes dels jugadors |
 | `arcade.py` | Baixa de Sorare els partits, els onzes i les mitjanes dels jugadors |
 | `comprova.js` | Prova les alineacions amb les dades noves abans de publicar-les |
