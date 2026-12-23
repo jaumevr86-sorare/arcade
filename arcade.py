@@ -221,23 +221,39 @@ def load_cards(path, set_slug, user="", since=""):
 LIGHT = """displayName squaredPictureUrl anyPositions l40: averageScore(type: LAST_FORTY_SO5_AVERAGE_SCORE) l5: averageScore(type: LAST_FIVE_SO5_AVERAGE_SCORE)
   lastFortySo5Appearances lastFiveSo5Appearances"""
 PICTURES = "https://assets.sorare.com/playerpicture/"
-DETAIL = """activeInjuries { status expectedEndDate } activeSuspensions { competition { displayName } }
-  gameStats(last: 10) { ... on PlayerGameStats { minsPlayed gameStarted anyGame { date } playerGameScore { score } } }"""
+# Accions decisives d'un partit: el nom que tenen a l'API i el de la pàgina, que és el que fa servir Sorare al desglossament de punts
+ACTS = dict(goals="goals", goalAssist="goal_assist", cleanSheet60="clean_sheet_60", penaltySave="penalty_save", assistPenaltyWon="assist_penalty_won", clearanceOffLine="clearance_off_line",
+            lastManTackle="last_man_tackle", redCard="red_card", ownGoals="own_goals", penaltyConceded="penalty_conceded", errorLeadToGoal="error_lead_to_goal")
+DETAIL = f"""activeInjuries {{ status expectedEndDate }} activeSuspensions {{ competition {{ displayName }} }}
+  gameStats(last: 10) {{ ... on PlayerGameStats {{ minsPlayed gameStarted {" ".join(ACTS) if KEY else ""} anyGame {{ id date }} playerGameScore {{ score }} }} }}"""
+SIDE = "{ ... on Club { shortName name } ... on NationalTeam { shortName country { code } } }"
 
 def lived(d, games):
     """Els últims partits del club tal com els va viure un jugador: (minuts, o None si no hi estava convocat; titular; europeu). games: només els que ja tenen estadístiques."""
     by = {s["anyGame"]["date"]: (s["minsPlayed"], int(bool(s["gameStarted"]))) for s in d.get("gameStats") or [] if s and s.get("anyGame")}; first = min(by, default="")
     return [(*by.get(t, (None, 0)), cup) for t, cup in games if by and t >= first][:BACK]
 
-def scores(d, now):
-    """Els últims 5 partits d'un jugador, amb el club o la selecció, del més recent al més antic: [nota, titular], o 0 si no va jugar. El que encara es juga no hi surt."""
+def scores(d, pos, now):
+    """Els últims 5 partits d'un jugador, amb el club o la selecció, del més recent al més antic. El que encara es juga no hi surt. Dues llistes:
+    les notes, [nota, titular] o 0 si no va jugar; i què hi va fer: [id del partit, minuts (sense, si no hi estava convocat), acció, quantes, acció, quantes…], amb l'acció com a posició dins d'ACTS."""
     l = [s for s in d.get("gameStats") or [] if s and s.get("anyGame") and now - ts(s["anyGame"]["date"]) > dt.timedelta(hours=2)][:5]
-    if any(s["minsPlayed"] and not s.get("playerGameScore") for s in l): return []
-    return [[round(s["playerGameScore"]["score"]), int(bool(s["gameStarted"]))] if s["minsPlayed"] else 0 for s in l]
+    if any(s["minsPlayed"] and not s.get("playerGameScore") for s in l): return [], []
+    did = lambda s: [x for k, a in enumerate(ACTS) if s.get(a) and (a != "cleanSheet60" or pos in ("GK", "DEF")) for x in (k, s[a])] if s["minsPlayed"] else []
+    return ([[round(s["playerGameScore"]["score"]), int(bool(s["gameStarted"]))] if s["minsPlayed"] else 0 for s in l],
+            [[s["anyGame"]["id"].split(":")[-1], *([] if s["minsPlayed"] is None else [s["minsPlayed"]]), *did(s)] for s in l])
+
+def matches(players):
+    """Els partits que surten al camp e dels jugadors, [data, casa, fora, gols de casa, gols de fora]; de les seleccions, el codi del país. A cada jugador hi deixa la posició del partit en comptes de l'id."""
+    ids = sorted({x[0] for p in players for x in p.get("e", [])}); found = games_by_id(ids, f"date homeGoals awayGoals homeTeam {SIDE} awayTeam {SIDE}", 60 if KEY else 20)
+    name = lambda t: ((t or {}).get("country") or {}).get("code") or (t or {}).get("shortName") or (t or {}).get("name") or "?"
+    left = sorted((i for i in ids if i in found), key=lambda i: (found[i]["date"], i), reverse=True); at = {i: k for k, i in enumerate(left)}
+    for p in players:
+        if "e" in p: p["e"] = [[at.get(x[0], -1), *x[1:]] for x in p["e"]]
+    return [[g["date"], name(g["homeTeam"]), name(g["awayTeam"]), g["homeGoals"], g["awayGoals"]] for g in (found[i] for i in left)]
 
 def person(p, club, d, h, coming, cal, now):
     """Fitxa curta d'un jugador. a: partits i mitjana dels últims 40 i dels últims 5; j: probabilitat de sortir de titular i de jugar a cada partit que ve;
-    l: els últims 5 partits del club (T titular, S suplent que surt, B banqueta, N no convocat); r: les notes, de scores(); i: lesions [dubte, fins quan]; x: competicions on està sancionat (buit: totes).
+    l: els últims 5 partits del club (T titular, S suplent que surt, B banqueta, N no convocat); r i e: les notes i què va fer a cada partit, de scores(); i: lesions [dubte, fins quan]; x: competicions on està sancionat (buit: totes).
     d: les dades del detall, si s'han demanat; h: els últims partits, de lived(); coming: els partits que venen del seu club, (copa europea, dies de descans)."""
     pos = POS.get((p.get("anyPositions") or [""])[0])
     if not pos: return None
@@ -248,8 +264,9 @@ def person(p, club, d, h, coming, cal, now):
     out["j"] = [[round(x, 2) for x in chances(h, pos == "GK", cup, rest, k, cal)] for k, (cup, rest) in enumerate(coming)]; out["l"] = "".join("N" if m is None else "T" if s else "S" if m else "B" for m, s, _ in h[:5])
     hurt = [[int(any(w in (i.get("status") or "").lower() for w in ("doubt", "question", "probable"))), i.get("expectedEndDate")] for i in d.get("activeInjuries") or []]
     ban = [SHORT.get(c, c) for c in ((s.get("competition") or {}).get("displayName") or "" for s in d.get("activeSuspensions") or [])]
-    last = scores(d, now)
+    last, did = scores(d, pos, now)
     if last: out["r"] = last
+    if did and KEY: out["e"] = did
     if hurt: out["i"] = hurt
     if ban: out["x"] = ban
     return out
@@ -265,7 +282,7 @@ def build(now, cal_path="calibration.json"):
     if not games: return out
     ready = [g["id"] for g in games if any(g["xi"])]; xi = official(ready) if ready else {}
     out["games"] = [dict(id=g["id"], t=g["t"].isoformat().replace("+00:00", "Z"), day=g["day"], league=g["league"], h=g["teams"][0], a=g["teams"][1], xg=[round(x, 2) for x in g["xg"]], odds=int(g["odds"]), st=xi.get(g["id"], [None, None])) for g in games]
-    teams = squads(sorted({t[0] for g in games for t in g["teams"]}), LIGHT + " " + DETAIL if KEY else LIGHT, 8 if KEY else 1)
+    teams = squads(sorted({t[0] for g in games for t in g["teams"]}), LIGHT + " " + DETAIL if KEY else LIGHT, 3 if KEY else 1)
     detail = {p["slug"]: p for t in teams.values() for p in t["players"]}
     if not KEY:                                                     # sense clau, el detall només dels que juguen habitualment
         detail = players(sorted(p["slug"] for t in teams.values() for p in t["players"] if p["lastFiveSo5Appearances"] or (p["lastFortySo5Appearances"] or 0) >= 15), DETAIL, 7)
@@ -278,6 +295,11 @@ def build(now, cal_path="calibration.json"):
             if not (p["lastFortySo5Appearances"] or p["lastFiveSo5Appearances"] or p["slug"] in on): continue      # no juga mai
             d = detail.get(p["slug"], {}); q = person(p, club, d, lived(d, past), coming, cal, now)
             if q and q["s"] not in seen: seen.add(q["s"]); out["players"].append(q)
+    if KEY:
+        try: out["past"], out["acts"] = matches(out["players"]), list(ACTS.values())
+        except ApiError as e:                                      # només és el detall de les notes: sense això, l'app funciona igual
+            print(f"Sense el detall dels últims partits ({e})", file=sys.stderr)
+            for p in out["players"]: p.pop("e", None)
     print(f"{len(out['players'])} jugadors de {len(teams)} equips, {len(detail)} amb detall; {sum(s is not None for g in out['games'] for s in g['st'])} onzes confirmats")
     return out
 
