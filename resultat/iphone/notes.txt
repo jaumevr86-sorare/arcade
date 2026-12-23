@@ -1,4 +1,7 @@
 app principal: {"amplada":402,"foto":"0,0,402,502","botons":"20,806,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
+app toca la foto a la dreta: 4
+app torna a tocar-lo: true
+app toca fora de la finestra: false
 app cinquè: {"amplada":402,"foto":"0,0,402,502","botons":"20,806,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"4","ara":4,"llista":false}
 app esdeveniments: ["pointerdown/touch/B@265","touchstart//B@0","pointerup/touch/B@265","touchend//B@0"]
 app barra: Brentford 1-1 Man. City5/12 · titular, 66 min
