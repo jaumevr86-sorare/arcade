@@ -20,7 +20,12 @@ jobs:
           gzip -9 -c sortida/data.json > resultat/dades/data.json.gz; ls -la sortida resultat/dades | tee -a resultat/dades/sortida.txt
       - if: contains(github.event.head_commit.message, 'iphone')
         continue-on-error: true
-        run: npm init -y > /dev/null && npm i playwright --no-audit --no-fund && npx playwright install --with-deps webkit && QUI=$(cat usuari.txt) node eines/iphone.mjs
+        timeout-minutes: 6
+        run: npm init -y > /dev/null && npm i playwright --no-audit --no-fund && npx playwright install --with-deps webkit
+      - if: contains(github.event.head_commit.message, 'iphone')
+        continue-on-error: true
+        timeout-minutes: 5
+        run: QUI=$(cat usuari.txt) node eines/iphone.mjs
       - if: always()
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
