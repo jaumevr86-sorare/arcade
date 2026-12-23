@@ -1,4 +1,4 @@
-# Temporal: comprova la pàgina publicada amb el motor de Safari. Aquesta branca s'esborra després.
+# Temporal: proves abans de publicar. Aquesta branca s'esborra després. Si una prova falla no s'envia cap avís: el resultat queda a resultat/
 name: Prova iPhone
 on:
   push:
@@ -11,8 +11,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: npm init -y > /dev/null && npm i playwright --no-audit --no-fund && npx playwright install --with-deps webkit
-      - run: QUI=$(cat usuari.txt) node eines/iphone.mjs
+      - if: contains(github.event.head_commit.message, 'dades')
+        continue-on-error: true
+        env:
+          SORARE_KEY: ${{ secrets.SORARE_KEY }}
+        run: |
+          mkdir -p sortida resultat/dades; ( time python3 arcade.py dades sortida ) 2>&1 | tee resultat/dades/sortida.txt
+          gzip -9 -c sortida/data.json > resultat/dades/data.json.gz; ls -la sortida resultat/dades | tee -a resultat/dades/sortida.txt
+      - if: contains(github.event.head_commit.message, 'iphone')
+        continue-on-error: true
+        run: npm init -y > /dev/null && npm i playwright --no-audit --no-fund && npx playwright install --with-deps webkit && QUI=$(cat usuari.txt) node eines/iphone.mjs
       - if: always()
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
