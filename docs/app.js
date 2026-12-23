@@ -270,7 +270,7 @@ function summary() {
 // La frase que diu què has de fer ara
 function coach() {
   const el = $("coach").firstElementChild, v = view(), n = Math.min(toSend(SEL), R.list.length), q = upTo(R, n), plan = planOf(), btn = $("sent"), t = v && v.t, x = t && plan[t.k]; $("coach").classList.remove("alert");
-  btn.hidden = !t; if (t) { btn.classList.toggle("yes", !!x?.sent); btn.firstElementChild.textContent = x?.sent ? "✓ Enviada" : "Ja l'he enviat"; btn.setAttribute("aria-pressed", !!x?.sent); }
+  btn.hidden = !t; if (t) { btn.classList.toggle("yes", !!x?.sent); btn.classList.toggle("on", !x?.sent && Date.now() >= firstOf(t) - D.params.xi_min * MIN); btn.firstElementChild.textContent = x?.sent ? "✓ Enviada" : "Ja l'he enviat"; btn.setAttribute("aria-pressed", !!x?.sent); }
   const old = state.live.find(y => y.until <= Date.now()); if (old) { btn.hidden = true; el.innerHTML = `<b>Ha passat l'alineació de ${esc(short(old.who[old.cap] || Object.values(old.who)[0]))}?</b><div class="yn"><button class="btn" data-won="1"><span>Sí, he passat de nivell</span></button><button class="btn" data-won="0"><span>No, he perdut la vida</span></button></div>`; return; }
   const bad = R.list.map((t, k) => [t, plan[t.k]]).find(([, y]) => y && y.lost);
   if (bad) { const [t, y] = bad, now = t.i.filter(i => !y.pins[P[i].s]).map(i => esc(short(P[i]))), k = T4.findIndex(z => z.t === t) + 1; $("coach").classList.add("alert"); el.innerHTML = `<b>Alineació ${k}: ${join(y.lost.map(z => `${esc(z.n)} ${esc(z.why)}`))}.</b> ${y.was ? "Canvia-ho a Sorare: posa-hi" : "Hi ha entrat"} ${join(now)}${y.lost.some(z => z.cap) ? `, amb ${esc(short(P[t.cap]))} de capità` : ""}${y.was ? ", i torna-la a marcar" : ""}.`; return; }
@@ -316,7 +316,7 @@ function list() {
   $("cands").innerHTML = l.map(({ p, w, pt, no, full, held }) => {
     const now = p.i === pick.i, other = full && R.list.findIndex(z => z.k !== t.k && z.i.some(i => P[i].s === p.s)) + 1, [c, say] = state.out[p.s] ? ["bad", "Tret. Toca per tornar-lo"] : held ? ["", "Ja el tens enviat"] : other ? ["", `És a la ${other}`] : status(p, true, dayed);
     return `<button class="card ${now ? "now" : ""} ${no ? "no" : ""}" style="--g:${glow(p.club)}" data-p="${p.i}" ${state.out[p.s] ? `data-back="${esc(p.s)}"` : now || p.off || held ? "data-info" : `data-swap="${p.i}"`} aria-label="${esc(p.n)}, ${esc(p.team)} contra ${esc(p.opp)}, ${Math.round(pt)} punts esperats, boost ${boost(w)}"><span class="im">${pic(p)}</span><span class="tx"><b>${esc(short(p))}</b><small>${esc(brief(p.team))} vs ${esc(brief(p.opp))}</small><small class="${c}">${say}</small></span><span class="bo ${w > 1.0001 ? "" : "z"}">${boost(w)}</span><span class="pt">${p.off ? "–" : Math.round(pt)}</span><span class="q" data-q="${p.i}">${no ? "" : now ? pct(t.p) : "…"}</span></button>`;
-  }).join("") || `<p class="mut">No tens cap jugador així en aquests partits.</p>`; load($("cands"));
+  }).join("") || `<p class="mut">No tens cap jugador així en aquests partits.</p>${filter || term ? `<button class="btn" data-clear><span>Mostra'ls tots</span></button>` : ""}`; load($("cands"));
   // Què passaria amb cadascun, sense aturar la pantalla
   const todo = l.filter(c => !c.no && c.p.i !== pick.i), step = () => { if (list.job !== job || !pick) return; const t0 = performance.now(); while (todo.length && performance.now() - t0 < 14) { const c = todo.shift(), q = c.q ??= score(swapped(t, pick.i, c.p.i, c.w)).p, el = $("cands").querySelector(`[data-q="${c.p.i}"]`); if (el) { el.textContent = pct(q); el.className = "q " + (q > t.p + .004 ? "good" : q < t.p - .004 ? "bad" : ""); } } if (todo.length) setTimeout(step, 0); }; setTimeout(step, 30);
 }
@@ -392,23 +392,23 @@ function openMe() {
 }
 
 // ---------- Benvinguda ----------
-function hello(step = "user", msg = "") {
+function hello(step = "user", msg = "", typed = state.user) {
   const el = $("hello"); el.hidden = false; app.hidden = true; $("none").hidden = true; const bg = '<div class="fum"></div><div class="crew" aria-hidden="true"></div>', g = "#ff2d3f"; el.style.setProperty("--g", g);
   if (step === "user") {
-    el.innerHTML = `${bg}<form><h1>Arcade</h1><p>Les quatre millors alineacions amb les teves cartes de Sorare, amb la probabilitat de passar de nivell.</p><input id="user" aria-label="El teu usuari de Sorare" placeholder="El teu usuari de Sorare" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="${esc(state.user)}"><button class="btn on"><span>Entra</span></button><p class="err" role="alert">${esc(msg)}</p></form><footer class="foot">${foot()}</footer>`;
+    el.innerHTML = `${bg}<form><h1>Arcade</h1><p>Les quatre millors alineacions amb les teves cartes de Sorare, amb la probabilitat de passar de nivell.</p><input id="user" aria-label="El teu usuari de Sorare" placeholder="El teu usuari de Sorare" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="${esc(typed)}"${msg ? ' class="no" aria-invalid="true"' : ""} aria-describedby="hint"><p id="hint" class="hint ${msg ? "err" : ""}" ${msg ? 'role="alert"' : ""}>${msg ? esc(msg) : "Només el nom, no cal contrasenya."}</p><button class="btn on"><span>Llegeix les meves cartes</span></button></form><footer class="foot">${foot()}</footer>`;
     el.querySelector("form").onsubmit = e => { e.preventDefault(); const u = $("user").value.trim().replace(/^@/, ""); if (u && MY && SQ && u.toLowerCase() === MY.u) { el.hidden = true; app.hidden = false; refreshCards().catch(() => {}); return render(1); } if (u) enter(u); };
   }
   if (step === "read") el.innerHTML = `${bg}<div class="box"><h2>Llegint les cartes de ${esc(msg)}</h2><div class="prog"><i></i></div><p id="read" aria-live="polite">Connectant amb Sorare</p></div>`;
-  if (step === "level") el.innerHTML = `${bg}<div class="box"><h2>A quin nivell ets?</h2><div class="lv">${LEVELS.map(T => `<button data-lv="${T}" class="${T === (state.target || LEVELS[0]) ? "on" : ""}"><b>${T}</b><span>punts</span></button>`).join("")}</div><h2>Quantes vides et queden?</h2>${lifeRow()}<button class="btn on" data-start style="margin-top:14px"><span>Som-hi</span></button></div>`;
+  if (step === "level") el.innerHTML = `${bg}<div class="box"><h2>A quin nivell ets?</h2><div class="lv">${LEVELS.map(T => `<button data-lv="${T}" class="${T === (state.target || LEVELS[0]) ? "on" : ""}"><b>${T}</b><span>punts</span></button>`).join("")}</div><h2>Quantes vides et queden?</h2>${lifeRow()}<button class="btn on" data-start style="margin-top:14px"><span>Mostra les alineacions</span></button></div>`;
   const f = el.querySelector(".fum"), paint = () => f.style.backgroundImage = fum(g); if (fumImg.naturalWidth) paint(); else fumImg.addEventListener("load", paint, { once: true });
   data.then(() => { const c = el.querySelector(".crew"), l = D.players.filter(p => p.a[0] >= 20 && p.f).sort((a, b) => b.a[1] + b.a[3] / 4 - a.a[1] - a.a[3] / 4), one = l.filter((p, i) => l.findIndex(q => q.c === p.c) === i).slice(0, 5); if (c) c.innerHTML = [3, 1, 0, 2, 4].map((k, col) => one[k] ? `<div class="fig in" data-c="${col}" style="--c:${col}"><img alt="" referrerpolicy="no-referrer" data-f="${esc(one[k].f)}" data-w="665"></div>` : "").join(""); c.querySelectorAll("img").forEach(i => i.addEventListener("load", () => requestAnimationFrame(() => i.parentNode.classList.remove("in")))); load(c); }).catch(() => {});
 }
 async function enter(u) {
   hello("read", u); const tell = (r, n) => { if ($("read")) { $("read").textContent = `${r.toLocaleString("ca-ES")} de ${n.toLocaleString("ca-ES")} cartes`; $("hello").querySelector(".prog i").style.width = Math.min(100, r / Math.max(1, n) * 100) + "%"; } };
   try {
-    const c = await readCards(u, tell); if (!Object.keys(c.cards).length) return hello("user", "Aquest usuari no té cartes de la temporada d'Arcade en curs.");
+    const c = await readCards(u, tell); if (!Object.keys(c.cards).length) return hello("user", "Aquest usuari no té cartes de la temporada actual d'Arcade. Prova amb un altre nom.", u);
     if (state.user && state.user !== c.u) Object.assign(state, { out: {}, plans: {}, live: [], skip: [], extra: [] }); state.user = c.u; MY = c; store.set("arcade5-cartes", c); save(); await data; hello("level");
-  } catch (e) { hello("user", e.status === 404 ? "Sorare no té cap usuari amb aquest nom. És el que surt al teu perfil." : e.status === 400 ? "Aquest nom d'usuari no és vàlid." : "Ara no es poden llegir les cartes. Torna-ho a provar d'aquí a un minut."); }
+  } catch (e) { hello("user", e.status === 404 ? "Sorare no té cap usuari amb aquest nom. Copia'l del teu perfil de Sorare." : e.status === 400 ? "Aquest nom no és vàlid. Escriu-lo com surt al teu perfil de Sorare, sense espais." : "Ara no es poden llegir les cartes. Torna-ho a provar d'aquí a un minut.", u); }
 }
 
 // ---------- Dades ----------
@@ -492,6 +492,7 @@ document.addEventListener("click", async e => {
   if (b = q("[data-out]")) { state.out[b.dataset.out] = 1; planOf().forEach(x => x && !x.sent && unpin(x, b.dataset.out)); touch(); return render(1); }
   if (b = q("[data-back]")) { delete state.out[b.dataset.back]; touch(); ranked = null; return render(); }
   if (b = q("[data-filter]")) { filter = b.dataset.filter; $("cands").scrollTop = 0; return picker(); }
+  if (q("[data-clear]")) { filter = term = $("find").value = ""; return picker(); }
   if (b = q("[data-card]")) return openCard(+b.dataset.card);
   if (b = q("[data-put]")) { dlg.close(); return swap(+b.dataset.put); }
   if (b = q("[data-bar]")) return bout(+b.dataset.bar);
