@@ -21,11 +21,11 @@ const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 // D: dades de GitHub; MY: cartes de l'usuari; LIVE: onzes acabats de sortir; SQ i P: jugadors de l'usuari a cada partit; E: motor
 // R: alineacions de les franges triades; T4: els quatre botons; cur: quin es veu; pick: el jugador que s'està canviant
 let alarm = null, focus = null;             // alineació enviada que ha perdut algú, i alineació on s'ha d'anar quan estigui calculada
-let D, MY, LIVE = {}, SQ, E, P = [], AT = new Map(), SEL = [], R = null, T4 = [], cur = 0, pick = null, asked = 0, liveAt = 0, scoredAt = 0, owned = 1;      // owned: quina part dels titulars té l'usuari
+let D, MY, LIVE = {}, SQ, E, P = [], AT = new Map(), SEL = [], R = null, T4 = [], cur = 0, pick = null, asked = 0, liveAt = 0, scoredAt = 0, amendedAt = 0, owned = 1;      // owned: quina part dels titulars té l'usuari
 // hours: a quantes hores vista es mira; skip i extra: franges tretes o afegides a mà
 // plans[nivell][k]: el que has tocat o enviat de cada alineació; live: enviades que ja han començat; out: jugadors que no vols
-// log: com han acabat les enviades, de la més nova a la més antiga; news: les que encara no has vist
-const state = { user: "", target: 0, lives: LIVES, hours: 24, skip: [], extra: [], out: {}, plans: {}, live: [], log: [], news: [] }, save = () => store.set("arcade5", state);
+// log: com han acabat les enviades, de la més nova a la més antiga; news: les que encara no has vist; fell: el nivell on has perdut les quatre vides, fins que tornes a enviar
+const state = { user: "", target: 0, lives: LIVES, hours: 24, skip: [], extra: [], out: {}, plans: {}, live: [], log: [], news: [], fell: 0 }, save = () => store.set("arcade5", state);
 
 // ---------- Noms i colors ----------
 const BRIEF = { "Athletic Club": "Athletic", "Atlético Madrid": "Atlético", "Celta de Vigo": "Celta", "Deportivo Alavés": "Alavés", "Deportivo La Coruña": "Deportivo", "Racing Santander": "Racing", "Rayo Vallecano": "Rayo", "Real Betis": "Betis", "Real Madrid": "R. Madrid", "Real Sociedad": "R. Sociedad",
@@ -206,25 +206,50 @@ function sweep() {
 // ---------- En joc i historial ----------
 // who[jugador].real: [punts sense boost, 1 si són definitius, estat del partit, minut, gols de casa, gols de fora]
 const cast5 = x => Object.values(x.who), begun = q => q.t <= Date.now(), gets = q => (q.real ? q.real[0] : 0) * (q.w + (q.cap ? D.params.captain : 0));
-const reach = x => Math.round(sum(cast5(x).map(gets)) * 10) / 10, over = x => cast5(x).every(q => q.real && q.real[1]), scored = x => cast5(x).some(q => q.real);
-// Un cop per minut es llegeixen els punts dels jugadors en joc, fins que són definitius
+const ended = q => !!q.real && (!!q.real[1] || q.real[2] === "played" || q.real[2] === "cancelled"), reach = x => Math.round(sum(cast5(x).map(gets)) * 10) / 10, scored = x => cast5(x).some(q => q.real);
+// Sorare compara els punts amb el nivell 5 minuts després de l'últim xiulet; els definitius triguen dies, i només poden fer passar una que havia fallat.
+// on: l'últim cop que s'ha vist algú jugant; due: quan ho valida Sorare; seen: l'app ha vist el final en directe i llegeix els mateixos punts
+const over = x => cast5(x).every(q => q.real && q.real[1]) || !!x.due && x.due <= Date.now();
+// Un cop per minut es llegeixen els punts dels jugadors en joc
 async function scores() {
   const now = Date.now(), l = state.live.flatMap(cast5).filter(q => begun(q) && !(q.real && q.real[1])); if (!l.length || now - scoredAt < 55e3) return false; scoredAt = now;
   const r = await call("punts", { x: [...new Set(l.map(q => q.gid + ":" + q.s))].slice(0, 40).join(",") }, 1).catch(() => null); if (!r) return false;
-  for (const q of l) { const p = r.p[q.gid + ":" + q.s], g = r.g[q.gid]; if (p && g) q.real = [...p, ...g]; } return true;
+  for (const q of l) { const p = r.p[q.gid + ":" + q.s], g = r.g[q.gid]; if (p && g) q.real = [...p, ...g]; }
+  for (const x of state.live) if (!cast5(x).every(ended)) { x.on = now; x.due = 0; } else if (!x.due) { x.seen = now - (x.on || 0) < 3 * MIN; x.due = x.seen ? now + 5 * MIN : Math.min(now + 5 * MIN, Math.max(now, x.until)); }
+  return true;
 }
-// Amb tots els punts definitius es tanca sola: puja el nivell o gasta la vida. Si va d'un pèl, ho dius tu
-const close_ = x => Math.abs(reach(x) - x.T) < .5, doubt = () => state.live.find(x => !x.void && (over(x) ? close_(x) : Date.now() > x.until + 90 * MIN));
+// Es tanca sola: puja el nivell o gasta la vida. Si va d'un pèl, ho dius tu: per l'arrodoniment o perquè, amb l'app tancada al final, els punts poden haver baixat quan Sorare ja l'havia validat
+const close_ = x => { const d = reach(x) - x.T; return Math.abs(d) < .5 || !(x.seen && Date.now() - x.due < 10 * MIN) && d < 0 && d > -3; }, doubt = () => state.live.find(x => !x.void && (over(x) ? close_(x) : Date.now() > x.until + 90 * MIN));
 function finish() {
   let n = 0; for (const x of [...state.live].sort((a, b) => a.until - b.until)) if (state.live.includes(x) && over(x) && (x.void || !close_(x))) { settle(x, reach(x) >= x.T); n++; } return n > 0;
 }
 function settle(x, ok) {
-  const here = !x.void && x.T === state.target; state.live = state.live.filter(y => y !== x);
-  const e = { id: Date.now() + "-" + state.log.length, T: x.T, at: Math.min(...cast5(x).map(q => q.t)), ok: x.void ? null : ok, got: over(x) ? reach(x) : null, say: x.say, who: cast5(x).map(q => ({ n: q.n, f: q.f, club: q.club, slot: q.slot, cap: q.cap, pt: Math.round(q.pt), got: q.real && q.real[1] ? Math.round(gets(q)) : null })) };
+  const here = !x.void && x.T === state.target, l = cast5(x); state.live = state.live.filter(y => y !== x);
+  const e = { id: Date.now() + "-" + state.log.length, T: x.T, at: Math.min(...l.map(q => q.t)), ok: x.void ? null : ok, got: l.every(ended) ? reach(x) : null, say: x.say, who: l.map(q => ({ n: q.n, f: q.f, club: q.club, slot: q.slot, cap: q.cap, pt: Math.round(q.pt), got: ended(q) ? Math.round(gets(q)) : null })) };
+  if (e.ok === false) { e.lock = locks(Math.max(...l.map(q => q.t))); e.fix = l.map(q => [q.gid, q.s, q.w + (q.cap ? D.params.captain : 0)]); }
   state.log = [e, ...state.log].slice(0, 300); if (!here) return; state.news = [e.id, ...state.news];
-  if (ok) { delete state.plans[x.T]; state.live.forEach(y => y.T === x.T && (y.void = 1)); state.target = LEVELS[Math.min(LEVELS.length - 1, LEVELS.indexOf(x.T) + 1)]; state.lives = LIVES; }      // les altres del mateix nivell, Sorare les anul·la
-  else if (--state.lives < 1) { state.lives = LIVES; state.target = LEVELS[0]; }
+  if (ok) rise(x.T); else if (--state.lives < 1) { state.lives = LIVES; state.target = LEVELS[0]; state.fell = x.T; }
   cur = 0; touch();
+}
+const forget = e => { delete e.fix; delete e.lock; }, restart = () => { if (state.fell) { state.fell = 0; state.log.forEach(forget); } };      // si tornes a començar, Sorare ja no salva les d'abans
+// Nivell passat: s'obre el següent amb totes les vides, i Sorare anul·la les altres alineacions d'aquell nivell
+function rise(T) {
+  delete state.plans[T]; state.live.forEach(y => y.T === T && (y.void = 1)); state.log.forEach(e => e.T === T && forget(e)); state.target = LEVELS[Math.min(LEVELS.length - 1, LEVELS.indexOf(T) + 1)]; state.lives = LIVES; state.fell = 0;
+}
+// Sorare corregeix punts fins al dimarts o el divendres a les 20 h de París, segons si l'últim partit és abans o després de les 16 h d'aquests dies
+function locks(t) {
+  const paris = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", weekday: "short", hour: "2-digit", hourCycle: "h23" }); let h = Math.floor(t / HOUR) * HOUR; for (let k = 0; k < 170; k++) { h += HOUR; if (/^(Tue|Fri)\D+16/.test(paris.format(h))) break; } return h + 4 * HOUR;
+}
+// Fins llavors, una que no hi ha arribat passa sola si amb la correcció hi arriba. Quan ja són tancats es mira un últim cop
+async function amend() {
+  const now = Date.now(), l = state.log.filter(e => e.fix).slice(0, 8); if (!l.length || now - amendedAt < 10 * MIN) return false; amendedAt = now;
+  const r = await call("punts", { x: [...new Set(l.flatMap(e => e.fix.map(([g, s]) => g + ":" + s)))].join(",") }, 1).catch(() => null); if (!r) return false; let news = false;
+  for (const e of l) {
+    if (!e.fix) continue; const real = e.fix.map(([g, s]) => r.p[g + ":" + s] && r.g[g] ? [...r.p[g + ":" + s], ...r.g[g]] : null); if (!real.every(x => ended({ real: x }))) continue;
+    const pts = real.map((x, k) => x[0] * e.fix[k][2]); e.got = Math.round(sum(pts) * 10) / 10; e.who.forEach((q, k) => q.got = Math.round(pts[k])); if (now > e.lock) forget(e); if (e.got < e.T + .5) continue;
+    e.ok = true; forget(e); if (e.T !== state.target && e.T !== state.fell) continue; e.late = 1; rise(e.T); state.news = [e.id, ...state.news.filter(id => id !== e.id)]; cur = 0; touch(); news = true;
+  }
+  save(); return news;
 }
 // Com va el partit d'un jugador en joc
 const HALT = { cancelled: "anul·lat", postponed: "ajornat", suspended: "suspès" };
@@ -402,11 +427,12 @@ function coach() {
   const bad = R.list.map((t, k) => [t, plan[t.k]]).find(([, y]) => y && y.lost);
   if (bad) { const [t, y] = bad, now = t.i.filter(i => !y.pins[P[i].s]).map(i => esc(short(P[i]))), k = T4.findIndex(z => z.t === t) + 1; $("coach").classList.add("alert"); el.innerHTML = `<b>Alineació ${k}: ${join(y.lost.map(z => `${esc(z.n)} ${esc(z.why)}`))}.</b> ${y.was ? "Canvia-ho a Sorare: posa-hi" : "Hi ha entrat"} ${join(now)}${y.lost.some(z => z.cap) ? `, amb ${esc(short(P[t.cap]))} de capità` : ""}${y.was ? ", i torna-la a marcar" : ""}.`; return; }
   const seen = state.log.filter(y => state.news.includes(y.id)), won = seen.find(y => y.ok), n_ = seen.length, two = (l, r) => `<div class="yn">${l}${r}</div>`;
-  if (n_) { btn.hidden = true; el.innerHTML = `<b>${won ? `Nivell ${won.T} passat${won.got ? ` amb ${dec(won.got)} punts` : ""}!` : `${n_ > 1 ? `${n_} alineacions no hi han arribat` : "No hi ha arribat"}${seen.every(y => y.got !== null) ? `: ${join(seen.map(y => dec(y.got)))} de ${seen[0].T}` : ""}.`}</b> ${won ? won.T === state.target ? "És l'últim." : `Ara vas pel ${state.target}, amb ${state.lives} vides.` : seen[0].T !== state.target ? `Era l'última vida: tornes al ${state.target}, amb ${state.lives}.` : `Et ${state.lives > 1 ? `queden ${state.lives} vides` : "queda 1 vida"}.`}${two(`<button class="btn" data-log><span>Historial</span></button>`, `<button class="btn" data-seen><span>D'acord</span></button>`)}`; return; }
+  const slim = seen.find(y => y.fix && y.got !== null && y.T - y.got <= 5), saved = slim ? ` ${state.fell ? "Si a Sorare no tornes a començar, una" : "Una"} correcció de punts encara la pot salvar, fins ${when(slim.lock)}.` : "";
+  if (n_) { btn.hidden = true; el.innerHTML = `<b>${won ? `Nivell ${won.T} passat${won.got ? ` amb ${dec(won.got)} punts` : ""}!` : `${n_ > 1 ? `${n_} alineacions no hi han arribat` : "No hi ha arribat"}${seen.every(y => y.got !== null) ? `: ${join(seen.map(y => dec(y.got)))} de ${seen[0].T}` : ""}.`}</b> ${won ? won.T === state.target ? "És l'últim." : `${won.late ? "Sorare n'ha corregit els punts. " : ""}Ara vas pel ${state.target}, amb ${state.lives} vides.` : (state.fell ? `Era l'última vida: tornes al ${state.target}, amb ${state.lives}.` : `Et ${state.lives > 1 ? `queden ${state.lives} vides` : "queda 1 vida"}.`) + saved}${two(`<button class="btn" data-log><span>Historial</span></button>`, `<button class="btn" data-seen><span>D'acord</span></button>`)}`; return; }
   const old = doubt(); if (old) { btn.hidden = true; el.innerHTML = `<b>Ha passat l'alineació de ${esc(short(old.who[old.cap] || cast5(old)[0]))}${scored(old) ? `, amb ${dec(reach(old))} punts` : ""}?</b>${two(`<button class="btn" data-won="1"><span>Sí, ha passat</span></button>`, `<button class="btn" data-won="0"><span>No, ha fallat</span></button>`)}`; return; }
   if (v && v.live) {
-    const y = v.live, got = reach(y), go_ = cast5(y).filter(q => !(q.real && q.real[1])), wait_ = go_.length ? `${go_.length > 1 ? `Queden ${go_.length} jugadors` : "Queda 1 jugador"} per acabar.` : "";
-    el.innerHTML = !scored(y) ? "<b>En joc.</b> Aquí sortiran els punts de cadascú." : got >= y.T ? `<b>Ja hi arriba: ${dec(got)} de ${y.T}.</b> ${wait_ || "Esperant els punts definitius."}` : go_.every(begun) && Date.now() > y.until ? `<b>Es queda en ${dec(got)} de ${y.T}.</b> Esperant els punts definitius.` : `<b>Falten ${dec(Math.ceil((y.T - got) * 10) / 10)} punts.</b> ${wait_}`; return;
+    const y = v.live, got = reach(y), go_ = cast5(y).filter(q => !ended(q)), wait_ = go_.length ? `${go_.length > 1 ? `Queden ${go_.length} jugadors` : "Queda 1 jugador"} per acabar.` : "Sorare ho valida 5 minuts després de l'últim xiulet.";
+    el.innerHTML = !scored(y) ? "<b>En joc.</b> Aquí sortiran els punts de cadascú." : got >= y.T ? `<b>Ja hi arriba: ${dec(got)} de ${y.T}.</b> ${wait_}` : go_.length ? `<b>Falten ${dec(Math.ceil((y.T - got) * 10) / 10)} punts.</b> ${wait_}` : `<b>Es queda en ${dec(got)} de ${y.T}.</b> ${wait_}`; return;
   }
   if (!R.list.length) { el.innerHTML = left() ? `<b>Falten jugadors${R.missing && R.missing.length ? ": " + join(R.missing.map(k => MANY[k].toLowerCase())) : ""}.</b> Mira més hores o afegeix-hi partits.` : `<b>Totes les vides són en joc.</b> Quan acabin els partits podràs tornar a enviar.`; return; }
   const only = n < Math.min(left(), R.list.length), odds = `${pct(q)} de passar`;
@@ -523,13 +549,13 @@ function openLevel() {
 }
 // Què va dir l'app de cada alineació enviada i què va passar
 function openLog() {
-  const l = state.log, known = l.filter(x => x.got !== null || x.ok !== null), hit = x => x.got !== null ? x.got >= x.T : x.ok, said = known.filter(x => x.say != null), row = q => `<p><span>${ONE[q.slot]}${q.cap ? ", capità" : ""}</span><b>${esc(q.n)}</b><i>${q.got ?? "–"}</i><small>${q.pt}</small></p>`;
+  const l = state.log, known = l.filter(x => x.got !== null || x.ok !== null), hit = x => x.ok ?? x.got >= x.T, said = known.filter(x => x.say != null), row = q => `<p><span>${ONE[q.slot]}${q.cap ? ", capità" : ""}</span><b>${esc(q.n)}</b><i>${q.got ?? "–"}</i><small>${q.pt}</small></p>`;
   open(`<h2>Historial</h2>${l.length ? `<div class="k3"><div><b>${known.length}</b>${known.length === 1 ? "acabada" : "acabades"}</div><div><b>${known.filter(hit).length}</b>hi han arribat</div><div><b>${said.length ? dec(sum(said.map(x => x.say))) : "–"}</b>n'esperava l'app</div></div>${known.length < 20 ? `<p class="mut">Amb menys de 20 alineacions, la comparació encara depèn molt de la sort.</p>` : ""}
     <div class="log">${l.map(x => { const c = x.who.find(q => q.cap) || x.who[0], ok = hit(x); return `<details style="--g:${glow(c.club)}"><summary><span class="im">${pic(c).replace("<img", '<img loading="lazy"')}</span><span class="tx"><b>${esc(short(c))}</b><small>${cap1(dayLong(x.at))}, nivell ${x.T}</small><small>${x.say != null ? `L'app hi donava ${pct(x.say)}` : "Sense probabilitat guardada"}</small></span><span class="pt ${ok ? "good" : ""}">${x.got === null ? "–" : dec(x.got, 0)}<small>${x.ok === null ? "anul·lada" : ok ? "passada" : "no hi arriba"}</small></span></summary><div class="five"><p class="hd5"><span></span><b></b><i>fets</i><small>esperats</small></p>${[...x.who].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot)).map(row).join("")}<button data-forget="${esc(x.id)}">Esborra-la de l'historial</button></div></details>`; }).join("")}</div>` : `<p class="sub">Encara no n'hi ha cap. Marca amb «Ja l'he enviat» les que posis a Sorare: durant els partits en veuràs els punts i, en acabar, quedaran aquí amb el que l'app n'esperava.</p>`}`, "log-sheet");
 }
 const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button data-log>Historial</button><button id="me">Compte i cartes</button><button data-help>Com funciona</button></nav>${BY}`, "menu-sheet");
 const HELP = [["Les quatre alineacions", "Són els quatre botons amb un percentatge. També pots passar d'una a l'altra lliscant el dit sobre la foto."], ["La foto i les fitxes", "Al mòbil, passa les fitxes amb el dit o toca un jugador i la càmera hi va; toca'l un altre cop per canviar-lo. Al PC n'hi ha prou d'assenyalar-lo i clicar."], ["Quantes enviar", "Cada una que falla costa una vida. L'app mira el nivell, les vides i els partits que queden de temporada, i et diu quantes en surten a compte. A partir de 400 sovint val més guardar vides per als dies amb molts partits."], ["Punts esperats", "Els que cada jugador hauria de fer de mitjana. El boost de la carta i el +50% del capità ja hi són sumats."], ["Últims 5", "Les notes de Sorare en els últims cinc partits, la més recent a la dreta, amb els mateixos colors que hi fa servir: vermell i taronja per sota de 35, groc fins a 49, verds de 50 a 74, blau de 75 amunt i blanc el 100. Una barra buida vol dir que va sortir de suplent, i un guió, que no va jugar. Toca una barra, o arrossega-hi el dit, per veure quin partit era i què hi va fer. Al PC n'hi ha prou de passar-hi el ratolí."], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "La llista va de més a menys punts esperats, amb la probabilitat de passar que tindries amb cadascun. Mantén un jugador premut per veure'n la fitxa."],
-  ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi. Durant els partits en veus els punts i, quan són definitius, l'app puja el nivell o treu la vida tota sola. Totes queden a l'historial."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, si sortirà de titular (lesions, descans i últims partits), el rival segons les quotes i qui juga contra qui: un davanter contra el teu porter resta. Compta l'alineació tal com està: quan surten els onzes i canvies qui no hi és, puja. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."]];
+  ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi. Durant els partits en veus els punts i, 5 minuts després de l'últim xiulet, l'app puja el nivell o treu la vida tota sola, com Sorare. Si més tard en corregeixen els punts i hi arriba, també puja. Totes queden a l'historial."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, si sortirà de titular (lesions, descans i últims partits), el rival segons les quotes i qui juga contra qui: un davanter contra el teu porter resta. Compta l'alineació tal com està: quan surten els onzes i canvies qui no hi és, puja. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."]];
 const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}${BY}`, "help-sheet");
 const ABOUT = [["El nom", "A les estadístiques de futbol, una «big chance» és una ocasió clara, de les que s'haurien de marcar. Aquí, són les alineacions amb més opcions de passar de nivell."], ["Autoria", `Creada i desenvolupada per Jaumevr86. © ${YEARS}, tots els drets reservats.`], ["Sorare", "És una app independent: Sorare no l'ha feta ni hi té cap relació. Les dades i les fotos dels jugadors venen de Sorare i són dels seus propietaris."],
   ["Les teves dades", "No et demana contrasenya ni correu. Llegeix les cartes de l'usuari que escrius, que a Sorare són públiques. El nivell, les vides, les alineacions que marques i l'historial es queden en aquest aparell."], ["Els càlculs", "Les probabilitats són estimacions fetes amb partits ja jugats. No asseguren cap resultat."]];
@@ -558,7 +584,7 @@ async function enter(u) {
   hello("read", u); const tell = (r, n) => { if ($("read")) { $("read").textContent = `${r.toLocaleString("ca-ES")} de ${n.toLocaleString("ca-ES")} cartes`; $("hello").querySelector(".prog i").style.width = Math.min(100, r / Math.max(1, n) * 100) + "%"; } };
   try {
     const c = await readCards(u, tell); if (!Object.keys(c.cards).length) return hello("user", "Aquest usuari no té cartes de la temporada actual d'Arcade. Prova amb un altre nom.", u);
-    if (state.user && state.user !== c.u) { store.set("arcade5:" + state.user, state); Object.assign(state, { target: 0, lives: LIVES, skip: [], extra: [], out: {}, plans: {}, live: [], log: [], news: [] }, store.get("arcade5:" + c.u, {})); } state.user = c.u; MY = c; store.set("arcade5-cartes", c); save(); await data; hello("level");
+    if (state.user && state.user !== c.u) { store.set("arcade5:" + state.user, state); Object.assign(state, { target: 0, lives: LIVES, skip: [], extra: [], out: {}, plans: {}, live: [], log: [], news: [], fell: 0 }, store.get("arcade5:" + c.u, {})); } state.user = c.u; MY = c; store.set("arcade5-cartes", c); save(); await data; hello("level");
   } catch (e) { hello("user", e.status === 404 ? "Sorare no té cap usuari amb aquest nom. Copia'l del teu perfil de Sorare." : e.status === 400 ? "Aquest nom no és vàlid. Escriu-lo com surt al teu perfil de Sorare, sense espais." : "Ara no es poden llegir les cartes. Torna-ho a provar d'aquí a un minut.", u); }
 }
 
@@ -597,7 +623,7 @@ async function lineups() {
 let last = "";
 async function tick() {
   if (document.hidden || !MY || !$("hello").hidden || !SQ) return; const now = chosen().map(s => s.id + openGames(s).length).join(); let news = now !== last; if (news) { last = now; touch(); }
-  sweep(); if (!pick && await scores()) news = true; if (!pick && !dlg.open && finish()) news = true; if (await lineups()) { rebuild(); news = true; } if (Date.now() - asked > 10 * MIN && await getData(true).catch(() => false)) { rebuild(); news = true; }
+  sweep(); if (!pick && await scores()) news = true; if (!pick && !dlg.open) { if (await amend()) news = true; if (finish()) news = true; } if (await lineups()) { rebuild(); news = true; } if (Date.now() - asked > 10 * MIN && await getData(true).catch(() => false)) { rebuild(); news = true; }
   if (news && !dlg.open) render(); else if (!news && !pick) { head(); hours(); coach(); } renew();
 }
 
@@ -635,7 +661,7 @@ document.addEventListener("click", async e => {
   if (q("#menu")) return openMenu(); if (q("#home") || q("[data-home]")) { if (dlg.open) dlg.close(); return hello(); } if (q("[data-help]")) return openHelp(); if (q("[data-about]")) return openAbout();
   // Nivell i vides
   if (q("#level") || q("[data-level]")) { if (q("#dlg")) dlg.close(); return pick ? 0 : openLevel(); }
-  if (b = q("[data-t]")) { if (state.target !== +b.dataset.t) state.lives = LIVES; state.target = +b.dataset.t; cur = 0; touch(); dlg.close(); return render(1); }
+  if (b = q("[data-t]")) { if (state.target !== +b.dataset.t) { state.lives = LIVES; restart(); } state.target = +b.dataset.t; cur = 0; touch(); dlg.close(); return render(1); }
   if (b = q("[data-life]")) { state.lives = +b.dataset.life; q(".lives").outerHTML = lifeRow(); save(); if (SQ && $("hello").hidden) { touch(); render(); } return; }
   if (b = q("[data-lv]")) { state.target = +b.dataset.lv; $("hello").querySelectorAll("[data-lv]").forEach(x => x.classList.toggle("on", x === b)); return save(); }
   if (q("[data-start]")) { state.target ||= LEVELS[0]; $("hello").hidden = true; app.hidden = false; rebuild(); return render(1); }
@@ -648,7 +674,7 @@ document.addEventListener("click", async e => {
   // Alineacions
   if (b = q("[data-go]")) return go(+b.dataset.go);
   if (q("#others")) return openPick(team[0] && team[0].i);
-  if (q("#sent")) { const t = view().t, x = freeze(t), on = !x.sent; Object.assign(x, on ? { sent: true, say: t.p, lost: null, was: false, who: Object.fromEntries(team.map(z => [z.s, copy(z)])) } : { sent: false, who: null, pins: {}, hand: {}, cap: null }); touch(); render(); if (on) { const k = T4.findIndex((z, n) => n > cur && z.t && !(planOf()[z.t.k] || {}).sent); if (k > 0) setTimeout(() => { go(k); scrollTo({ top: 0, behavior: still ? "auto" : "smooth" }); }, 350); } return; }
+  if (q("#sent")) { const t = view().t, x = freeze(t), on = !x.sent; Object.assign(x, on ? { sent: true, say: t.p, lost: null, was: false, who: Object.fromEntries(team.map(z => [z.s, copy(z)])) } : { sent: false, who: null, pins: {}, hand: {}, cap: null }); if (on) restart(); touch(); render(); if (on) { const k = T4.findIndex((z, n) => n > cur && z.t && !(planOf()[z.t.k] || {}).sent); if (k > 0) setTimeout(() => { go(k); scrollTo({ top: 0, behavior: still ? "auto" : "smooth" }); }, 350); } return; }
   if (b = q("[data-won]")) { const x = doubt(), old = state.news; if (x) settle(x, !!+b.dataset.won); state.news = old; return render(1); }
   if (q("[data-seen]")) { state.news = []; return render(); } if (q("[data-log]")) { state.news = []; if (!pick && !app.hidden) render(); return openLog(); }
   if (b = q("[data-forget]")) { state.log = state.log.filter(x => x.id !== b.dataset.forget); save(); return openLog(); }

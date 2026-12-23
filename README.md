@@ -10,7 +10,7 @@ Cadascú hi posa el seu usuari de Sorare i veu les quatre millors alineacions am
 
 - **Cada 15 minuts, de les 10 a les 22 h** (hora d'hivern) mira si han sortit onzes oficials. Si n'hi ha de nous, torna a baixar les dades i publica la pàgina.
 - **L'hora abans de cada partit**, l'app oberta demana els onzes al servidor cada mig minut.
-- **Durant els partits**, cada minut llegeix els punts de les alineacions que has marcat com a enviades. Quan són definitius, puja el nivell o treu la vida i ho apunta a l'historial.
+- **Durant els partits**, cada minut llegeix els punts de les alineacions que has marcat com a enviades. Cinc minuts després de l'últim xiulet, igual que Sorare, puja el nivell o treu la vida i ho apunta a l'historial. Si més tard Sorare corregeix els punts d'una que no hi havia arribat, també ho té en compte.
 - **Les cartes** es llegeixen de Sorare el primer cop que algú hi entra, i després cada sis hores.
 - Hi ha els partits dels pròxims set dies, agrupats en franges: partits que comencen amb menys de 45 minuts de diferència.
 
