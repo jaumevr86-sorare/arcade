@@ -1,0 +1,55 @@
+# Cada nit aprèn dels partits nous: refà els pesos del model i els publica només si encerten més que els d'ara en partits que cap dels dos havia vist (eines/apren.py).
+name: Aprèn
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [prova-aprendre]
+  schedule:
+    - cron: "37 3 * * *"              # hores UTC: quan ja s'han acabat tots els partits
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: apren
+  cancel-in-progress: false
+
+jobs:
+  apren:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -q numpy==2.5.3 scipy==1.18.1
+      - uses: actions/cache@v5                       # els partits ja baixats; si es perden, es tornen a baixar en uns minuts
+        with:
+          path: feina/partits.json
+          key: partits-${{ github.run_id }}
+          restore-keys: partits-
+      - name: Aprèn dels partits nous
+        env:
+          SORARE_KEY: ${{ secrets.SORARE_KEY }}
+        run: python eines/apren.py feina
+      - id: canvi
+        run: git diff --quiet calibration.json && echo "hi=no" >> "$GITHUB_OUTPUT" || echo "hi=si" >> "$GITHUB_OUTPUT"
+      - name: Comprova que l'app funciona amb els pesos nous
+        if: always()
+        env:
+          SORARE_KEY: ${{ secrets.SORARE_KEY }}
+        run: python arcade.py dades docs && node comprova.js docs && python -c 'import json; d=json.load(open("docs/data.json")); print("wait", d["wait"], "fins" in d["params"], len(d["past"]), d["players"][0])'
+      - name: Desa'ls i torna a publicar l'app
+        if: steps.canvi.outputs.hi == 'si' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add calibration.json
+          git commit -m "Aprèn dels partits fins al $(python -c 'import json; print(max(json.load(open("calibration.json"))["fins"].values())[:10])')"
+          git pull --rebase && git push
+          gh workflow run update.yml

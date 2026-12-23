@@ -1,6 +1,6 @@
 """Baixa els partits ja jugats dels clubs de la col·lecció, amb els minuts i la puntuació de tots els jugadors, per calibrar i provar el model.
 Ús:  python partits.py partits.json [des de, AAAA-MM-DD]
-Si partits.json ja existeix, només baixa els que hi falten. Amb la clau són uns 1.500 partits per minut; sense, uns 20.
+Si partits.json ja existeix, només baixa els que hi falten i, per si Sorare n'ha corregit les notes, els dels últims quatre dies. Amb la clau són uns 1.500 partits per minut; sense, uns 20.
 """
 import csv, datetime as dt, json, os, sys, time
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); sys.path.insert(0, ROOT); import arcade as A
@@ -18,7 +18,7 @@ def played(clubs, since):
 def main():
     dst, since = sys.argv[1], dt.datetime.fromisoformat(sys.argv[2] if len(sys.argv) > 2 else "2025-08-01").replace(tzinfo=A.UTC).timestamp()
     with open(os.path.join(ROOT, "collection.csv"), encoding="utf-8") as f: clubs = sorted({r["club"] for r in csv.DictReader(f)} - {""})
-    out = json.load(open(dst)) if os.path.exists(dst) else {}; when = played(clubs, since); todo = sorted((g for g in when if g not in out), key=when.get); print(f"{len(clubs)} clubs, {len(todo)} partits per baixar, {len(out)} fets")
+    out = json.load(open(dst)) if os.path.exists(dst) else {}; when = played(clubs, since); todo = sorted((g for g, t in when.items() if g not in out or t > time.time() - 4 * 86400), key=when.get); print(f"{len(clubs)} clubs, {len(todo)} partits per baixar, {len(out)} fets")
     for k in range(0, len(todo), 40):
         out.update(A.games_by_id(todo[k:k + 40], FIELDS, 20 if A.KEY else 1))
         with open(dst + ".tmp", "w") as f: json.dump(out, f)

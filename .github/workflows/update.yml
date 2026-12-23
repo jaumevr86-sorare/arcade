@@ -1,4 +1,4 @@
-# Manté l'app al dia. Cada 15 minuts, a les hores de partits, mira si han sortit onzes nous;
+# Manté l'app al dia. Cada 15 minuts, a les hores de partits, mira si han sortit onzes nous o si s'ha acabat algun partit;
 # només torna a calcular i a publicar la pàgina quan hi ha alguna cosa nova.
 name: Actualitza
 
@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: "4,19,34,49 9-20 * * *"   # hores UTC: a l'hivern, de 10 a 22 h; a l'estiu, d'11 a 23 h
+    - cron: "4,19,34,49 9-23 * * *"   # hores UTC: a l'hivern, de les 10 a la 1 h; a l'estiu, de les 11 a les 2 h
     - cron: "17 5 * * *"              # de matinada, la col·lecció
 
 permissions:
