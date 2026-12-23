@@ -1,17 +1,53 @@
-app principal: {"amplada":402,"foto":"0,0,402,502","botons":"20,806,362,56","equip":"team","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
+app foto 0-benvinguda 8.9
+pc foto 0-benvinguda 9.3
+app foto 1-entrada1 18.5
+app foto 1-entrada2 21.4
+pc foto 1-entrada1 22.2
+app foto 1-entrada3 22.9
+pc foto 1-entrada2 23.9
+app foto 1-entrada4 24.5
+pc foto 1-entrada3 25.0
+pc foto 1-entrada4 26.0
+app foto 1-entrada5 26.1
+pc foto 1-entrada5 27.0
+app foto 2-principal 29.9
+app principal: {"amplada":402,"foto":"0,0,402,524","botons":"20,43,362,46","equip":"team","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
+pc foto 2-principal 30.9
+pc principal: {"amplada":1440,"foto":"0,0,1440,853","botons":"1040,98,364,160","equip":"app","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
 app toca la foto a la dreta: 4
 app torna a tocar-lo: true
+pc foto 3-ratoli 34.6
+pc foto 4-globus 37.7
+pc globus: Brentford 1-1 Man. City · 5/12titular, 90 min · 1 gol
 app toca fora de la finestra: false
-app cinquè: {"amplada":402,"foto":"0,0,402,502","botons":"20,806,362,56","equip":"team","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"4","ara":4,"llista":false}
-app alçades amb el cinquè: 503/230/1339
-app partit obert: Man. City 3-3 Chelsea · 12/12titular, 90 min 551/230/1387
-app tancat: 0 503/230/1339
+pc foto 6-llista 40.3
+pc llista: true
+app foto 3-cinque 42.0
+app cinquè: {"amplada":402,"foto":"0,0,402,524","botons":"20,43,362,46","equip":"team","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"4","ara":4,"llista":false}
+app alçades amb el cinquè: 503/230/1295
+pc foto 7-fitxa 44.0
+app foto 4-partit 44.2
+app partit obert: Man. City 3-3 Chelsea · 12/12titular, 90 min 551/230/1343
+app foto 4-partits-baix 45.4
+app tancat: 0 503/230/1295
 app tallats: 
 app partits per fitxa: 10,10,10,10,10
-app passa fitxes: {"amplada":402,"foto":"0,0,402,502","botons":"20,806,362,56","equip":"team","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"1","ara":1,"llista":false}
+app passa fitxes: {"amplada":402,"foto":"0,0,402,524","botons":"20,43,362,46","equip":"team","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"1","ara":1,"llista":false}
+pc foto 8-tercera 48.6
+pc selector: 98 · 160 · - · 0 · 3 · 1040+364 1040+364 1040+364 1040+364
+pc foto 9-baix 49.7
+app foto 5-passa 49.9
+app foto 6-llista 52.7
 app llista: true
-app hores: 13 partits, de ds. 26 a dt. 29 
-pc principal: {"amplada":1440,"foto":"0,0,1440,853","botons":"1066,170,314,56","equip":"app","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
-pc globus: Brentford 1-1 Man. City · 5/12titular, 90 min · 1 gol
-pc llista: true
 pc hores: 13 partits, de ds. 26 a dt. 29 
+pc foto a-menu 55.1
+app foto 7-fitxa 56.5
+app foto 8-tercera 61.2
+app selector: 43 · 46 · - · 0 · 3 · 20+78 98+78 176+128 304+78
+app selector, avall: 0 · 46 · stuck · 154 · 3 · 20+78 98+78 176+128 304+78
+app foto 8-enganxat 62.5
+app canviat avall: 0 · 46 · stuck · 154 · 2 · 20+78 98+128 226+78 304+78
+app foto 8-canviat 65.3
+app foto 9-baix 66.9
+app hores: 13 partits, de ds. 26 a dt. 29 
+app foto a-menu 72.4
