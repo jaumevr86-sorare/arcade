@@ -8,6 +8,7 @@ Cadascú hi posa el seu usuari de Sorare i veu les quatre millors alineacions am
 
 - **Cada 15 minuts, de les 10 a les 22 h** (hora d'hivern) mira si han sortit onzes oficials. Si n'hi ha de nous, torna a baixar les dades i publica la pàgina.
 - **L'hora abans de cada partit**, l'app oberta demana els onzes al servidor cada mig minut.
+- **Durant els partits**, cada minut llegeix els punts de les alineacions que has marcat com a enviades. Quan són definitius, puja el nivell o treu la vida i ho apunta a l'historial.
 - **Les cartes** es llegeixen de Sorare el primer cop que algú hi entra, i després cada sis hores.
 - Hi ha els partits dels pròxims set dies, agrupats en franges: partits que comencen amb menys de 45 minuts de diferència.
 
@@ -19,8 +20,9 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 - **El selector d'hores** diu fins quan es miren partits: 24 h, 48 h… fins a una setmana. Una mateixa alineació pot barrejar jugadors de tots els partits que hi entren. Toca la línia de sota per treure o afegir partits un a un.
 - **Toca un jugador** per veure els que poden ocupar el seu lloc, de més a menys punts esperats: passa a primer pla sense moure's de lloc. **Mantén-lo premut** per obrir-ne la fitxa.
 - **Toca el nivell** per canviar-lo i dir quantes vides et queden.
-- **El logo** torna a l'inici. **El menú** de dalt a la dreta porta al nivell i les vides, al compte i a l'ajuda.
-- **Marca les alineacions que enviïs** amb «Enviada?». Si algú no surt a l'onze, l'app avisa i proposa el canvi. L'enviament es fa a Sorare: l'app no hi pot escriure.
+- **El logo** torna a l'inici. **El menú** de dalt a la dreta porta al nivell i les vides, a l'historial, al compte i a l'ajuda.
+- **Marca les alineacions que enviïs** amb «Ja l'he enviat». Si algú no surt a l'onze, l'app avisa i proposa el canvi. L'enviament es fa a Sorare: l'app no hi pot escriure.
+- **La frase de baix** diu quantes n'has d'enviar avui. A partir de 400 sovint surt més a compte guardar vides per als dies amb molts partits.
 
 ## Actualitzar-la a mà
 
@@ -41,12 +43,12 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 | Fitxer | Què hi ha |
 | --- | --- |
 | `docs/` | La pàgina: `index.html`, `app.css`, `app.js`, el motor `engine.js`, el seu fil de càlcul `worker.js`, lletra, fum i icones |
-| `api/` | El servidor, a Vercel: cartes de cada usuari, onzes al moment i fitxes dels jugadors |
+| `api/` | El servidor, a Vercel: cartes de cada usuari, onzes i punts al moment i fitxes dels jugadors |
 | `arcade.py` | Baixa de Sorare els partits, els onzes i les mitjanes dels jugadors |
 | `comprova.js` | Prova les alineacions amb les dades noves abans de publicar-les |
 | `calibration.json` | Pesos i dispersió del model, calculats amb 2.894 partits reals |
 | `collection.csv`, `usuari.txt` | Les cartes i l'usuari públic de Sorare |
-| `eines/` | Programes per tornar a calibrar: `partits.py` baixa els partits, `calibra.py` mesura qui surt de titular i quants punts fa, i `parelles.py` com van juntes les notes d'un partit. `prova.py` i `prova.js` comproven el model amb jornades passades |
+| `eines/` | Programes per tornar a calibrar: `partits.py` baixa els partits, `calibra.py` mesura qui surt de titular i quants punts fa, i `parelles.py` com van juntes les notes d'un partit. `prova.py` i `prova.js` comproven el model amb jornades passades, i `vides.py` en treu què se sol passar de cada nivell segons els partits que hi ha |
 | `.github/workflows/update.yml` | L'horari i els passos de l'actualització |
 
 ## Com tria
@@ -55,7 +57,9 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 2. Probabilitat de ser titular: què ha fet als últims vuit partits del seu club, minuts, dies de descans, competicions europees, lesions i sancions. Quan surt l'onze oficial, només queden els titulars.
 3. Simula 6.000 vegades cada partit. Amb la meitat tria les alineacions que passen més sovint i amb l'altra meitat, que no ha vist, calcula les probabilitats.
 4. Una alineació es tanca amb el primer partit, i llavors només se saben els onzes d'aquella hora. Els jugadors de partits posteriors hi entren amb el risc de no ser titulars.
-5. Fins a quatre alineacions alhora. Dins d'una mateixa alineació no repeteix mai cap jugador; en alineacions diferents, tantes vegades com unitats tinguis.
+5. L'hora es tria comptant que, amb els onzes a la mà, canviaries els que no hi surtin. Els cinc que es proposen i el percentatge que es veu són de l'alineació tal com està.
+6. Quantes enviar-ne: una que falla costa una vida, i sense vides es torna al primer nivell. Es compara el que donarien avui amb el que donarien les mateixes vides els dies que queden de temporada.
+7. Fins a quatre alineacions alhora. Dins d'una mateixa alineació no repeteix mai cap jugador; en alineacions diferents, tantes vegades com unitats tinguis.
 
 Les fotos són les oficials de Sorare i es carreguen dels seus servidors. Aquest projecte no té cap relació amb Sorare.
 

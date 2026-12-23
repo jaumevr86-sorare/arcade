@@ -4,8 +4,8 @@
 "use strict";
 const POS = ["GK", "DEF", "MID", "FWD"], LEVELS = [260, 300, 360, 400, 440, 480];
 const HALF = 3000, N = 2 * HALF;       // amb la primera meitat de partits simulats es tria; amb la segona, que no s'ha vist, es calculen les probabilitats
-const TOP = 12, KEEP = 120;            // cartes per posició i alineacions que passen de l'aproximació a la simulació
-const QUICK = 5, DEEP = 3;             // cartes per posició de la primera ullada a cada hora de tancament, i quantes hores es miren a fons
+const TOP = [7, 12, 12, 12], KEEP = 120;   // cartes per posició i alineacions que passen de l'aproximació a la simulació
+const QUICK = [4, 5, 5, 5], DEEP = 3;      // cartes per posició de la primera ullada a cada hora de tancament, i quantes hores es miren a fons
 const Q = 41;                          // punts de la distribució de puntuacions de calibration.json
 
 const hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
@@ -90,7 +90,7 @@ function engine(data) {
       return l.slice(Math.max(r, players[i].p === "GK" ? 0 : 1) + 1).filter(j => players[j].s !== players[i].s).slice(0, 3);
     })();
   }
-  // known: juga quan es tanca l'alineació, o poc després, i per tant se'n sap l'onze a temps de canviar-lo
+  // known: juga quan es tanca l'alineació, o poc després. Llavors se'n sabrà l'onze a temps de canviar-lo i es compta amb el canvi
   function sim(i, known) {
     const p = players[i], swap = known && !p.xi && p.ps < 1; return sims[i + (swap ? "+" : "")] ||= (() => {
       const { raw, on } = draw(i); let v = raw;
@@ -101,11 +101,15 @@ function engine(data) {
   const lockOf = ids => Math.min(...ids.map(i => start[i])), known = (i, lock) => start[i] <= lock + WINDOW;
 
   // ---------- Cerca ----------
-  const value = (i, k) => sim(i, k).mean * weight(i, 0);
-  // Els que poden anar a alguna alineació d'aquests partits: els millors de cada posició i, a cada hora, els millors si es tanqués llavors. keep: els que hi han de ser igualment
+  // El que s'espera d'una carta amb el seu boost, tal com està o, amb swap, comptant amb qui hi posaries si no surt a l'onze
+  function value(i, swap) {
+    const p = players[i]; if (!swap || p.xi || p.ps >= 1) return mean(i) * weight(i, 0); let v = p.ps * p.mx * weight(i, 0), no = 1 - p.ps;
+    for (const j of chain(i)) { const q = players[j]; v += no * q.ps * q.mx * weight(j, 0); no *= 1 - q.ps; } return v + no * (p.pp - p.ps) / (1 - p.ps) * sub[p.p] * weight(i, 0);
+  }
+  // Els que poden anar a alguna alineació d'aquests partits: els millors de cada posició i, a cada hora, els millors si es tanqués llavors, amb els onzes i sense. keep: els que hi han de ser igualment
   function pool(list, { out = new Set(), keep = new Set() } = {}) {
     const on = new Set(list), all = players.map((p, i) => i).filter(i => on.has(players[i].g) && !out.has(i) && (!players[i].off || keep.has(i))), pick = new Set(keep), top = (l, k, n) => l.sort((a, b) => value(b, k) - value(a, k) || a - b).slice(0, n).forEach(i => pick.add(i));
-    for (const p of POS) { const l = all.filter(i => players[i].p === p); top([...l], false, params.per_pos); for (const t of new Set(l.map(i => start[i]))) top(l.filter(i => start[i] === t), true, 7); }
+    for (const p of POS) { const l = all.filter(i => players[i].p === p); top([...l], false, params.per_pos); for (const t of new Set(l.map(i => start[i]))) { const h = l.filter(i => start[i] === t); top([...h], true, 7); top(h, false, 5); } }
     return all.filter(i => pick.has(i));
   }
   // o: { pl: jugadors de la tanda, target, n: quantes alineacions, out: exclosos, pins: [fixats de cada alineació], caps: [capità fixat de cada alineació],
@@ -120,10 +124,11 @@ function engine(data) {
     const V = [0, 1].map(k => { const v = new Float64Array(n * n); for (let a = 0; a < n; a++) for (let b = 0; b <= a; b++) if (players[pl[a]].g === players[pl[b]].g) { const x = sim(pl[a], !!k).raw, y = sim(pl[b], !!k).raw; let c = 0; for (let j = 0; j < HALF; j++) c += x[j] * y[j]; v[a * n + b] = v[b * n + a] = c / HALF - M[k][a] * M[k][b]; } return v; });
     const add = (u, i) => u.set(players[i].s, (u.get(players[i].s) || 0) + 1), teams = [], need = () => { const u = new Map(o.busy || []); teams.forEach(t => t && t.i.forEach(i => add(u, i))); return u; };
 
-    // Les millors alineacions que es tanquen a l'hora lock, segons mitjana i variància: [marge fins a l'objectiu, porter, quatre de camp i capità]
-    function search(free, lock, top, keep, count, cap) {
-      const now = free.filter(c => c.t >= lock).map(c => { const k = c.t <= lock + WINDOW ? 1 : 0; return { ...c, k, e: M[k][c.a] }; });
-      const by = POS.map(p => now.filter(c => c.p === p).sort((x, y) => y.must - x.must || y.w * y.e - x.w * x.e || x.a - y.a).slice(0, top)); if (by.some(l => !l.length)) return [];
+    // Les millors alineacions que es tanquen a l'hora lock, segons mitjana i variància: [marge fins a l'objectiu, porter, quatre de camp i capità].
+    // swaps: comptant que en tancar-la canviaries els que no surten a l'onze
+    function search(free, lock, top, keep, count, cap, swaps) {
+      const now = free.filter(c => c.t >= lock).map(c => { const k = swaps && c.t <= lock + WINDOW ? 1 : 0; return { ...c, k, e: M[k][c.a] }; });
+      const by = POS.map((p, k) => now.filter(c => c.p === p).sort((x, y) => y.must - x.must || y.w * y.e - x.w * x.e || x.a - y.a).slice(0, top[k])); if (by.some(l => !l.length)) return [];
       const C = by.flat(), m = C.length, E = C.map(c => c.w * c.e), B = C.map(c => CAP * c.e), W = new Float64Array(m * m), X = new Float64Array(m * m), must = C.map(c => c.must ? 1 : 0), capAt = cap < 0 ? -1 : C.findIndex(c => c.i === cap);
       for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) { const v = V[C[a].k][C[a].a * n + C[b].a]; W[a * m + b] = C[a].w * C[b].w * v; X[a * m + b] = 2 * CAP * C[a].w * v; }   // X: el que hi afegeix el capità b
       const U = C.map(c => CAP * CAP * V[c.k][c.a * n + c.a]), ids = []; let s = 0; for (const l of by) { ids.push(l.map((_, j) => s + j)); s += l.length; }
@@ -137,13 +142,13 @@ function engine(data) {
           for (const c of G) {
             const e3 = e2 + E[c], v3 = v2 + W[c * m + c] + 2 * (W[a * m + c] + W[b * m + c]);
             for (const d of D) {
-              const e4 = e3 + E[d], v4 = v3 + W[d * m + d] + 2 * (W[a * m + d] + W[b * m + d] + W[c * m + d]), q = must[a] + must[b] + must[c] + must[d];
+              const e4 = e3 + E[d], m4 = Math.max(B[a], B[b], B[c], B[d]), v4 = v3 + W[d * m + d] + 2 * (W[a * m + d] + W[b * m + d] + W[c * m + d]), q = must[a] + must[b] + must[c] + must[d];
               for (const g of ids[0]) {
                 if (q + must[g] !== count) continue;
                 const e5 = e4 + E[g], v5 = v4 + W[g * m + g] + 2 * (W[a * m + g] + W[b * m + g] + W[c * m + g] + W[d * m + g]);
                 t[0] = g; t[1] = a; t[2] = b; t[3] = c; t[4] = d;
                 for (let h = 0; h < 5; h++) {
-                  const x = t[h]; if (capAt >= 0 && x !== capAt) continue;
+                  const x = t[h]; if (capAt >= 0 ? x !== capAt : !h && B[g] <= m4) continue;      // el porter, només si és de qui més se n'espera
                   const y = (T - e5 - B[x]) / Math.sqrt(v5 + U[x] + X[g * m + x] + X[a * m + x] + X[b * m + x] + X[c * m + x] + X[d * m + x] + 1e-6);
                   if (y < th) { z.push(y); id.push([g, a, b, c, d, x]); if (z.length >= 4 * keep) cut(); }
                 }
@@ -158,38 +163,41 @@ function engine(data) {
     function best(k, open) {
       const used = need(), free = []; pins.forEach((s, j) => { if (j > k) s.forEach(i => add(used, i)); });
       for (const i of pl) { const p = players[i], u = used.get(p.s) || 0, must = pins[k].has(i); if (must || !out.has(i) && u < p.b.length) free.push({ i, a: at.get(i), s: p.s, p: p.p, t: start[i], w: weight(i, Math.min(u, p.b.length - 1)), must }); }
-      const count = free.reduce((s, c) => s + c.must, 0), last = Math.min(...free.filter(c => c.must).map(c => c.t)), go = (t, top, keep) => search(free, t, top, keep, count, caps[k]);
+      const count = free.reduce((s, c) => s + c.must, 0), last = Math.min(...free.filter(c => c.must).map(c => c.t)), go = (t, top, keep, swaps) => search(free, t, top, keep, count, caps[k], swaps), seen = new Set();
+      const pick = (t, swaps) => {
+        let b = null;
+        for (const [, ...l] of go(t, TOP, KEEP, swaps)) {
+          const x = { i: l.slice(0, 5).map(c => c.i), w: l.slice(0, 5).map(c => c.w), cap: l[5].i }, key = [...x.i].sort((a, b) => a - b).join() + "/" + x.cap + swaps; if (seen.has(key)) continue; seen.add(key);
+          const lock = lockOf(x.i), [r0, r1, r2, r3, r4] = x.i.map(i => sim(i, swaps && known(i, lock)).raw), [w0, w1, w2, w3, w4] = x.w.map((w, j) => w + (x.i[j] === x.cap ? CAP : 0)); x.hit = 0;
+          for (let j = 0; j < HALF; j++) if ((!open || open[j]) && w0 * r0[j] + w1 * r1[j] + w2 * r2[j] + w3 * r3[j] + w4 * r4[j] >= T) x.hit++;
+          if (!b || x.hit > b.hit) b = x;
+        }
+        return b;
+      };
       // Primer, una ullada a cada hora de tancament possible; després, a fons les que prometen més
-      const when = locks.filter(t => t <= last).map(t => [t, go(t, QUICK, 1)[0]]).filter(x => x[1]).sort((a, b) => a[1][0] - b[1][0]).slice(0, DEEP).map(x => x[0]); let top = null; const seen = new Set();
-      for (const t of when) for (const [, ...l] of go(t, TOP, KEEP)) {
-        const five = l.slice(0, 5), cap = l[5].i, key = five.map(c => c.i).sort((a, b) => a - b).join() + "/" + cap; if (seen.has(key)) continue; seen.add(key);
-        const lock = Math.min(...five.map(c => c.t)), [r0, r1, r2, r3, r4] = five.map(c => sim(c.i, known(c.i, lock)).raw), w = five.map(c => c.w + (c.i === cap ? CAP : 0)); let hit = 0;
-        for (let j = 0; j < HALF; j++) if ((!open || open[j]) && w[0] * r0[j] + w[1] * r1[j] + w[2] * r2[j] + w[3] * r3[j] + w[4] * r4[j] >= T) hit++;
-        if (!top || hit > top.hit) top = { hit, i: five.map(c => c.i), w: five.map(c => c.w), cap };
-      }
-      return top;
+      const when = locks.filter(t => t <= last).map(t => [t, go(t, QUICK, 1, true)[0]]).filter(x => x[1]).sort((a, b) => a[1][0] - b[1][0]).slice(0, DEEP); let top = null;
+      for (const [t] of when) { const b = pick(t, true); if (b && (!top || b.hit > top.hit)) top = b; } if (!top) return null;
+      // Decidida l'hora, si encara no se'n saben els onzes es proposa la millor tal com està: que no hi hagi ningú que segurament no hi sortirà
+      const lock = lockOf(top.i), now = top.i.some(i => known(i, lock) && players[i].ps < 1) && pick(lock, false) || top; return { ...now, plan: top };
     }
 
     for (let k = 0, open = null; k < o.n; k++) {
       const t = best(k, open); if (!t) { if (pins.slice(k + 1).some(s => s.size)) { teams.push(null); continue; } break; }
-      t.k = k; teams.push(t); const v = totals(t, 0); open ||= new Uint8Array(HALF).fill(1); for (let j = 0; j < HALF; j++) if (v[j] >= T) open[j] = 0;
+      t.k = k; teams.push(t); const v = totals(t.plan, 0, true); open ||= new Uint8Array(HALF).fill(1); for (let j = 0; j < HALF; j++) if (v[j] >= T) open[j] = 0;
     }
-    const list = teams.filter(Boolean); if (!list.length) return { list: [], all: [], missing: POS.filter(p => !pl.some(i => players[i].p === p && !out.has(i))) };
+    const list = teams.filter(Boolean); if (!list.length) return { list: [], all: [], then: [], missing: POS.filter(p => !pl.some(i => players[i].p === p && !out.has(i))) };
 
-    // Probabilitats, amb la meitat dels partits simulats que no s'ha fet servir per triar. all[k]: que en passi almenys una de les k + 1 primeres
-    const some = new Uint8Array(HALF), all = []; let any = 0;
-    for (const t of list) {
-      const v = totals(t); let hit = 0, sum = 0;
-      for (let j = 0; j < HALF; j++) { sum += v[j]; if (v[j] >= T) { hit++; if (!some[j]) { some[j] = 1; any++; } } }
-      t.p = hit / HALF; t.e = sum / HALF; all.push(any / HALF);
-    }
-    return { list, all };
+    // Probabilitats, amb la meitat dels partits simulats que no s'ha fet servir per triar. all[k]: que en passi almenys una de les k + 1 primeres, tal com estan;
+    // then[k]: el mateix, comptant amb els canvis que faries en tancar-les
+    const all = [], then = [], some = [0, 1].map(() => new Uint8Array(HALF)), any = [0, 0], count = (v, k) => { let hit = 0, sum = 0; for (let j = 0; j < HALF; j++) { sum += v[j]; if (v[j] >= T) { hit++; if (!some[k][j]) { some[k][j] = 1; any[k]++; } } } return [hit / HALF, sum / HALF]; };
+    for (const t of list) { [t.p, t.e] = count(totals(t), 0); count(totals(t.plan, HALF, true), 1); delete t.plan; all.push(any[0] / HALF); then.push(any[1] / HALF); }
+    return { list, all, then };
   }
 
-  // Suma de l'alineació en cada partit simulat. from: la meitat que es fa servir; per defecte, la que no serveix per triar
-  function totals(t, from = HALF) {
+  // Suma de l'alineació, tal com està, en cada partit simulat. from: la meitat que es fa servir; per defecte, la que no serveix per triar. swaps: amb els canvis que faries en tancar-la
+  function totals(t, from = HALF, swaps = false) {
     const v = new Float32Array(HALF), lock = lockOf(t.i);
-    t.i.forEach((i, k) => { const x = sim(i, known(i, lock)).raw, w = t.w[k] + (i === t.cap ? CAP : 0); for (let j = 0; j < HALF; j++) v[j] += w * x[from + j]; });
+    t.i.forEach((i, k) => { const x = sim(i, swaps && known(i, lock)).raw, w = t.w[k] + (i === t.cap ? CAP : 0); for (let j = 0; j < HALF; j++) v[j] += w * x[from + j]; });
     return v;
   }
   // Lloc de cadascú: GK, DEF, MID, FWD i EX, el 5è home. El capità sempre surt a la seva posició

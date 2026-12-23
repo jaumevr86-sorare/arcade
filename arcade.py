@@ -95,14 +95,19 @@ TEAM = "{ ... on Club { slug name shortName } }"
 GAME = f"""homeTeam {TEAM} awayTeam {TEAM} homeFormation {{ startingLineupAvailable }} awayFormation {{ startingLineupAvailable }}
   homeStats {{ ... on FootballTeamGameStats {{ winOddsBasisPoints drawOddsBasisPoints loseOddsBasisPoints }} }}"""
 
-def next_games(cset, now):
-    """Partits d'Arcade dels pròxims dies, encara per començar. Si no n'hi ha cap, els del primer dia que ve."""
-    last = arcade_day(now + dt.timedelta(days=DAYS)); days = [d for d in cset["days"] if d >= arcade_day(now)]; near = [d for d in days if d < last]; step = DAYS if KEY else 2; found = []
-    for part in [near[i:i + step] for i in range(0, len(near), step)] + [[d] for d in days if d >= last]:
-        if found and part[0] >= last: break
-        raw = day_games(part); info = games_by_id([g for d in raw.values() for g, t, _ in d if t > now], GAME, 100 if KEY else 20)
+def season(cset, now):
+    """Partits d'Arcade per començar de cada dia que queda de temporada: {dia: [(id, inici, lliga)]}."""
+    days = [d for d in cset["days"] if d >= arcade_day(now)]; step = 7 if KEY else 2
+    return {d: [g for g in l if g[1] > now] for k in range(0, len(days), step) for d, l in day_games(days[k:k + step]).items()}
+
+def next_games(left, now):
+    """Els partits dels pròxims dies, amb equips i quotes. Si no n'hi ha cap, els del primer dia que ve. left: el que torna season()."""
+    last = arcade_day(now + dt.timedelta(days=DAYS)); found = []
+    for part in [[d for d in left if d < last]] + [[d] for d in left if d >= last]:
+        if found: break
+        info = games_by_id([g for d in part for g, _, _ in left[d]], GAME, 100 if KEY else 20)
         for day in part:
-            for gid, t, league in raw[day]:
+            for gid, t, league in left[day]:
                 g = info.get(gid)
                 if not g or not (g["homeTeam"] or {}).get("slug") or not (g["awayTeam"] or {}).get("slug"): continue
                 o = g["homeStats"] or {}; side = lambda k: [g[k]["slug"], g[k].get("shortName") or g[k].get("name") or "?"]
@@ -243,11 +248,11 @@ def person(p, club, d, h, coming, cal):
 
 def build(now, cal_path="calibration.json"):
     with open(cal_path, encoding="utf-8") as f: cal = json.load(f)
-    out = dict(v=VERSION, generated=now.isoformat(timespec="seconds"), cards_at=read("collection.date") or None, set=None, pictures=PICTURES, games=[], clubs={}, players=[], params=dict(
+    out = dict(v=VERSION, generated=now.isoformat(timespec="seconds"), cards_at=read("collection.date") or None, set=None, pictures=PICTURES, days=[], games=[], clubs={}, players=[], params=dict(
         captain=0.5, lives=4, game_len_h=2.0, window=45, per_pos=14, xi_min=60, save_from=440, good=0.75, min=0.5, base_xg=BASE_XG, shrink=SHRINK, att=ATT, dfn=DEF, **{k: v for k, v in cal.items() if k != "n_rows"}))
     cset = current_set()
     if not cset: return out
-    out["set"] = {k: cset[k] for k in ("slug", "name", "last")}; games = next_games(cset, now) if cset["last"] and ts(cset["last"]) > now else []
+    out["set"] = {k: cset[k] for k in ("slug", "name", "last")}; left = season(cset, now) if cset["last"] and ts(cset["last"]) > now else {}; games = next_games(left, now); out["days"] = [[d, len(l)] for d, l in left.items() if l]
     print(f"{cset['name']}: {len(games)} partits en {len({g['day'] for g in games})} dies" + ("" if KEY else ", sense clau"))
     if not games: return out
     ready = [g["id"] for g in games if any(g["xi"])]; xi = official(ready) if ready else {}

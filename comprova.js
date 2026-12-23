@@ -2,7 +2,8 @@
 // Ús:  node comprova.js docs
 const fs = require("fs"), A = require("./docs/engine.js"), dir = process.argv[2] || "docs", read = f => JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8"));
 const d = read("data.json"), who = fs.existsSync(`${dir}/u`) ? fs.readdirSync(`${dir}/u`).filter(f => f.endsWith(".json")) : [], bad = m => { console.error("ERROR: " + m); process.exitCode = 1; };
-if (d.v !== 5 || !Array.isArray(d.games) || !d.params || !d.params.xi) bad("data.json no té el format que espera la pàgina");
+if (d.v !== 5 || !Array.isArray(d.games) || !d.params || !d.params.xi || !d.params.pace || !Array.isArray(d.days)) bad("data.json no té el format que espera la pàgina");
+if (d.games.length && !d.days.some(([day]) => day === d.games[0].day)) bad("falten els partits que queden de temporada");
 if (d.games.length && d.players.length < 11 * d.games.length / 4) bad(`hi ha ${d.games.length} partits i només ${d.players.length} jugadors`);
 // De cada equip n'han de sortir uns onze titulars: si no, és que les dades dels últims partits han arribat malament
 const starters = {}; for (const q of d.players) if (q.j && q.j[0]) starters[q.c] = (starters[q.c] || 0) + ((q.i || []).some(x => !x[0]) || q.x ? 0 : q.j[0][0]);
