@@ -85,14 +85,13 @@ k+=(c*.7+.3)*g*(.18+.5*d)*(.9+b*.7);gl_FragColor=vec4(k,1.);}`;
     const w = Math.round(cv.clientWidth * .45), h = Math.round(cv.clientHeight * .45); if (!w || !h) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
     col = col.map((x, i) => x + (to[i] - x) * (still ? 1 : .09)); burst *= .94; gl.uniform2f(u.r, w, h); gl.uniform3f(u.c, ...col); gl.uniform1f(u.t, still ? 20 : ms / 1000 + 20); gl.uniform1f(u.b, burst); gl.uniform1f(u.x, side); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const loop = ms => { requestAnimationFrame(loop); if (document.hidden || app.hidden || dlg.open || ms - last < 32) return; last = ms; draw(ms); };
+  const loop = ms => { requestAnimationFrame(loop); if (document.hidden || app.hidden || dlg.open || scrollY > cv.clientHeight || ms - last < 32) return; last = ms; draw(ms); };
   if (u && !still) requestAnimationFrame(loop);
   return { color(c) { to = rgb(c); burst = 1; if (!u) { cv.style.background = `${fum(c)} center/cover`; if (!fumImg.naturalWidth) fumImg.addEventListener("load", () => this.color(c), { once: true }); } else if (still) requestAnimationFrame(draw); }, shift(x) { side = x; }, redraw() { if (u && still) requestAnimationFrame(draw); } };
 })();
-// Els noms llargs es fan més petits per cabre-hi sencers, però mai tant que no es llegeixin: si encara no hi caben, es tallen amb punts suspensius
+// Els cinc noms de sota la foto van a la mateixa mida: la que fa cabre el més llarg. Si és tan llarg que no es llegirien, es talla amb punts suspensius
 function fit(root) {
-  const l = [...root.querySelectorAll(".who>*:not(.pt)")]; l.forEach(x => x.style.removeProperty("--k"));
-  l.map(x => x.clientWidth && x.scrollWidth > x.clientWidth ? Math.max(x.matches(".nm") ? .75 : .89, x.clientWidth / x.scrollWidth * .98) : 0).forEach((k, i) => k && l[i].style.setProperty("--k", k.toFixed(3)));
+  root.style.removeProperty("--k"); const k = Math.min(1, ...[...root.querySelectorAll(".nm")].filter(x => x.clientWidth).map(x => (x.clientWidth - 6) / x.scrollWidth)); if (k < 1) root.style.setProperty("--k", Math.max(.8, k).toFixed(3));
 }
 function count(el, to, f) {                 // els números corren fins al valor nou
   const from = el.v ?? to; el.v = to; if (still || from === to || document.hidden) { el.textContent = f(to); return; }
@@ -158,7 +157,6 @@ const inPlay = () => state.live.filter(x => x.until > Date.now()), left = () => 
 const toSend = ids => state.target >= D.params.save_from && !isLast(ids) ? Math.min(1, left()) : left();
 const chance = ids => { const r = ids.length && answer(ids, state.target); return r ? upTo(r, toSend(ids) || 1) : null; };
 const sure = p => !!p.xi, points = (i, w = E.weight(i, 0)) => P[i].off ? 0 : (P[i].xi ? P[i].mx : P[i].mu * P[i].pp) * w;
-const expect = t => sum(t.i.map((i, k) => points(i, t.w[k] + (i === t.cap ? D.params.captain : 0))));
 const view = () => T4[cur] || null, mineAt = k => { const l = state.plans[state.target] ||= []; while (l.length <= k) l.push(null); return l[k] ||= { pins: {}, hand: {}, cap: null }; };
 // Els cinc d'una alineació amb el lloc de cadascú i la columna on surt: el capità, sempre al mig
 function five(t) {
@@ -222,7 +220,8 @@ function hours() {
   const l = chosen(), a = begins(l[0]), z = begins(l.at(-1)), n = sum(l.map(s => openGames(s).length)), last = dayShort(z), el = $("hours");
   el.innerHTML = HOURS.map(h => `<i class="${h <= state.hours ? "on" : ""} ${h === state.hours ? "end" : h > 24 && inHours(h).length === inHours(h - 24).length ? "same" : ""}"><b>${h}${h === state.hours ? " h" : ""}</b></i>`).join("");
   el.setAttribute("aria-valuemin", 24); el.setAttribute("aria-valuemax", 168); el.setAttribute("aria-valuenow", state.hours); el.setAttribute("aria-valuetext", `${state.hours} hores, fins ${when(z)}`);
-  $("when").innerHTML = `${cap1(dayShort(a))} ${hour(a)}${z === a ? "" : ` – ${last === dayShort(a) ? "" : last + " "}${hour(z)}`} · ${n} ${n > 1 ? "partits" : "partit"}${byHand() ? ", triats per tu" : ""} <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>`; $("when").setAttribute("aria-label", `Partits que es fan servir: ${n}. Toca per triar-los`);
+  const from = dayShort(a), span = byHand() ? ` ${n > 1 ? "triats" : "triat"} per tu` : z === a ? `, ${from} ${at(a)}` : last === from ? `, ${from} de ${hour(a)} a ${hour(z)}` : `, ${("de " + from).replace("de avui", "d'avui")} a ${last}`;
+  $("when").innerHTML = `${n} ${n > 1 ? "partits" : "partit"}${span} <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>`; $("when").setAttribute("aria-label", `Partits que es fan servir: ${n}. Toca per triar-los`);
 }
 let later = 0;
 function look(h) { if (h === state.hours && !byHand()) return; Object.assign(state, { hours: h, skip: [], extra: [] }); hours(); clearTimeout(later); later = setTimeout(() => { cur = 0; touch(); render(1); }, 120); }
@@ -244,15 +243,25 @@ function cast(team, way) {
     el.dataset.c = x.col; el.style.setProperty("--c", x.col); el.classList.toggle("sel", !!pick && pick.i === x.i);
   }
 }
+// El boost de la carta i el +50% de capità ja són dins dels punts que es veuen, i es diu sempre al costat
+const boost = w => w > 1.0001 ? `boost\u00a0+${Math.round((w - 1) * 100)}%` : "sense\u00a0boost", CAPT = "capità\u00a0+50%";
+const added = x => !x.cap ? x.w > 1.0001 ? boost(x.w) + ", ja\u00a0sumat" : boost(x.w) : x.w > 1.0001 ? `${boost(x.w)} i ${CAPT}, ja\u00a0sumats` : CAPT + ", ja\u00a0sumat";
 let team = [], shown = "";
 function stage(way) {
   const v = view(), T = state.target; $("level").innerHTML = `<b>${T}</b><small>Nivell <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></small>`; $("level").setAttribute("aria-label", `Nivell ${T}. Toca per canviar el nivell o les vides`);
-  if (!v) { team = []; cast([], way); $("names").innerHTML = ""; $("odds").hidden = true; return; }
+  if (!v) { team = []; cast([], way); $("names").innerHTML = $("rows").innerHTML = ""; $("odds").hidden = true; return; }
   $("odds").hidden = false; team = v.live ? columns(Object.values(v.live.who).map(x => ({ ...x, live: true })).sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot))) : five(v.t);
   const star = pick && team.find(x => x.i === pick.i) || team.find(x => x.cap) || team[0], g = glow(star.club), mixed = new Set(team.map(x => x.t)).size > 1, days = new Set(team.map(x => dayShort(x.t))).size > 1; $("stage").style.setProperty("--g", g); $("stage").dataset.sel = pick ? star.col : ""; if (g !== shown) { shown = g; smoke.color(g); } else smoke.redraw();
-  cast(team, way); $("names").innerHTML = team.map(x => { const [c, s] = status(x, mixed, days); return `<button class="who ${x.cap ? "cap" : ""} ${pick && pick.i === x.i ? "sel" : ""}" data-p="${x.live ? "" : x.i}" aria-label="${x.cap ? "Capità, " : ""}${ONE[x.slot]}: ${esc(x.n)}, ${esc(x.team)} contra ${esc(x.opp)}, ${Math.round(x.pt)} punts esperats${s ? ", " + s : ""}"><span class="pos ${x.slot === "EX" ? "ex" : ""}">${ONE[x.slot]}</span><span class="nm">${esc(short(x))}</span><span class="tm">${esc(brief(x.team))}</span><span class="vs">vs ${esc(brief(x.opp))}</span><span class="st ${c}">${s}</span><span class="pt">${Math.round(x.pt)}${x.w > 1.0001 || pick ? `<em>${boost(x.w)}</em>` : ""}</span></button>`; }).join("");
-  if (v.live) { $("odds").innerHTML = `<b>En joc</b><small>fins ${at(v.live.until).replace(/^a /, "a ")}</small>`; $("odds").firstChild.v = undefined; } else { if (!$("odds").querySelector("small")) $("odds").innerHTML = "<b></b><small></small>"; count($("odds").querySelector("b"), v.t.p, x => pct(x)); $("odds").querySelector("small").textContent = "de passar amb aquesta"; }
+  cast(team, way); $("names").innerHTML = team.map(x => { const [c, s] = status(x, mixed, days); return `<button class="who ${x.cap ? "cap" : ""} ${pick && pick.i === x.i ? "sel" : ""}" data-p="${x.live ? "" : x.i}" aria-label="${x.cap ? "Capità, " : ""}${ONE[x.slot]}: ${esc(x.n)}, ${esc(x.team)} contra ${esc(x.opp)}, ${Math.round(x.pt)} punts esperats${s ? ", " + s : ""}"><span class="pos ${x.slot === "EX" ? "ex" : ""}">${ONE[x.slot]}</span><span class="nm">${esc(short(x))}</span><span class="tm">${esc(brief(x.team))}</span><span class="vs">vs ${esc(brief(x.opp))}</span><span class="st ${c}">${s}</span><span class="pt">${Math.round(x.pt)}</span><span class="bo">${added(x)}</span></button>`; }).join(""); rows();
+  if (v.live) { $("odds").innerHTML = `<b>En joc</b><small>fins ${at(v.live.until).replace(/^a /, "a ")}</small>`; $("odds").firstChild.v = undefined; } else { if (!$("odds").querySelector("small")) $("odds").innerHTML = "<b></b><small></small>"; count($("odds").querySelector("b"), v.t.p, x => pct(x)); $("odds").querySelector("small").textContent = "de passar"; }
   fit($("names"));
+}
+// Al mòbil, una fila per jugador en l'ordre en què Sorare demana les posicions
+function rows() {
+  $("rows").innerHTML = [...team].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot)).map(x => {
+    const [c, s] = x.live ? ["", ""] : sure(x) ? ["good", "titular"] : x.off ? ["bad", x.off] : x.av ? ["bad", "dubte"] : x.pp < .7 ? ["bad", `juga el ${pct(x.pp)}`] : ["", ""];
+    return `<button class="line ${x.cap ? "cap" : ""}" style="--g:${glow(x.club)}" data-p="${x.live ? "" : x.i}"><span class="im">${pic(x)}</span><span class="tx"><span class="k"><b class="${x.slot === "EX" ? "ex" : ""}">${ONE[x.slot]}</b>${x.cap ? "<i>Capità</i>" : ""}</span><span class="nm">${esc(short(x))}</span><span class="tm">${esc(brief(x.team))} <span>vs ${esc(brief(x.opp))}</span></span><span class="vs">${dayShort(x.t)} ${hour(x.t)}${s ? ` <b class="${c}">${esc(s)}</b>` : ""}</span></span><span class="pt">${Math.round(x.pt)}<small>${added(x)}</small></span></button>`;
+  }).join(""); load($("rows"));
 }
 function tiles() {
   const plan = planOf(); $("tiles").innerHTML = Array.from({ length: LIVES }, (_, k) => {
@@ -263,9 +272,8 @@ function tiles() {
 }
 function summary() {
   const v = view(), el = $("sum").firstElementChild; $("others").hidden = !v || !!v.live; if (!v) { el.innerHTML = ""; return; }
-  if (v.live) { el.innerHTML = `<p><b>${Math.round(sum(Object.values(v.live.who).map(x => x.pt || 0)))}</b> punts esperats</p>`; return; }
-  if (!el.querySelector("b")) el.innerHTML = `<p><b></b> punts esperats</p>`;
-  count(el.querySelector("b"), expect(v.t), x => Math.round(x));
+  if (!el.querySelector("b")) el.innerHTML = `<p>Punts esperats <b></b></p>`;
+  count(el.querySelector("b"), sum(team.map(x => Math.round(x.pt || 0))), x => Math.round(x));
 }
 // La frase que diu què has de fer ara
 function coach() {
@@ -280,18 +288,18 @@ function coach() {
   // Mirar més hores val la pena si hi guanyes prou
   const more = q < .95 && !mine && !byHand() ? further().map(h => [h, chance(inHours(h)) || 0]).find(([, p]) => p >= q + .07 || p >= .02 && p >= q * 1.5) : null;
   const tail = v.live ? "Aquesta ja no es pot canviar." : mine ? `L'has canviada tu. <button data-undo>Torna a la proposta</button>` : more ? `<button data-look="${more[0]}">Amb ${more[0]} h</button> tindries ${pct(more[1])}.`
-    : t.i.every(i => sure(P[i])) ? `Onzes confirmats. Tanca ${shut}.` : late ? `Tanca ${shut}, amb ${late} per confirmar.` : `Onzes ${near(first) === "avui" ? "" : dayShort(first - D.params.xi_min * MIN) + " "}${at(first - D.params.xi_min * MIN)}. Tanca ${at(first)}.`;
+    : t.i.every(i => sure(P[i])) ? `Onzes confirmats. Tanca ${shut}.` : late ? `Es tanca ${shut}, amb el primer partit.` : `Onzes ${near(first) === "avui" ? "" : dayShort(first - D.params.xi_min * MIN) + " "}${at(first - D.params.xi_min * MIN)}. Tanca ${at(first)}.`;
   el.innerHTML = `<b>${head}.</b> ${only && !mine ? "Guarda les altres vides. " : ""}${tail}`;
 }
 const go = (k, way) => { k = clip(k, 0, T4.length - 1); if (k === cur && !way) return; const w = way || Math.sign(k - cur); if (k === cur) return; cur = k; if (pick) pick = null, document.body.classList.remove("edit"); stage(w); tiles(); summary(); coach(); };
 
 // ---------- Canviar un jugador ----------
-let filter = "", term = "", ranked = null;
+let filter = "", term = "", ranked = null, back = 0;
 function openPick(i) {
-  const v = view(); if (!v || v.live) return; const x = team.find(x => x.i === i) || team[0], was = pick; pick = { i: x.i, slot: x.slot, at: Object.fromEntries(team.map(x => [x.s, x.col])) }; filter = ""; term = ""; ranked = null;
-  document.body.classList.add("edit"); stage(0); picker(); if (!was) { const f = $("pick").querySelector("[data-close]"); f && f.focus({ preventScroll: true }); } setTimeout(() => { smoke.redraw(); fit($("names")); }, 60);
+  const v = view(); if (!v || v.live) return; const x = team.find(x => x.i === i) || team[0], was = pick; if (!was) back = scrollY; pick = { i: x.i, slot: x.slot, at: Object.fromEntries(team.map(x => [x.s, x.col])) }; filter = ""; term = ""; ranked = null;
+  document.body.classList.add("edit"); scrollTo(0, 0); stage(0); picker(); if (!was) { const f = $("pick").querySelector("[data-close]"); f && f.focus({ preventScroll: true }); } setTimeout(() => { smoke.redraw(); fit($("names")); }, 60);
 }
-function closePick() { pick = null; document.body.classList.remove("edit"); stage(0); tiles(); summary(); coach(); setTimeout(() => fit($("names")), 60); }
+function closePick() { pick = null; document.body.classList.remove("edit"); stage(0); tiles(); summary(); coach(); scrollTo(0, back); setTimeout(() => fit($("names")), 60); }
 // Tots els teus jugadors que hi poden anar, de més a menys punts esperats
 function rivals() {
   const t = view().t, old = P[pick.i], allow = pick.slot === "EX" ? ["DEF", "MID", "FWD"] : [old.p], on = new Set(question(SEL, state.target).games), mine = new Set(t.i.filter(i => i !== pick.i).map(i => P[i].s)), used = busy(state.target), held = p => p.i !== pick.i && planOf().filter((x, k) => x && x.sent && k !== t.k && x.pins[p.s]).length + (used.get(p.s) || 0) >= p.b.length;
@@ -302,20 +310,19 @@ function picker() {
   const v = view(); if (!v || v.live) return closePick(); if (!v.t.i.includes(pick.i)) { const x = team.find(x => x.slot === pick.slot) || team[0]; pick = { ...pick, i: x.i, slot: x.slot }; ranked = null; stage(0); }
   const t = v.t, p = P[pick.i], x = planOf()[t.k], own = edited(t), sent = x && x.sent, box = $("pick"), key = JSON.stringify([pick.i, pick.slot, SEL, state.target, t.i, t.cap, R.list.length, solved.size && question(SEL, state.target).key]); if (box.key !== key) { ranked = null; box.key = key; }
   if (!box.querySelector("#cands") || box.sent !== !!sent || box.slot !== pick.slot + t.k) {
-    box.slot = pick.slot + t.k; box.sent = !!sent; box.innerHTML = `<div class="ph"><h2></h2><button class="btn on" data-close><span>Fet</span></button></div><div class="acts"></div>${sent ? "" : `<div class="filt row ${pick.slot === "EX" ? "ex" : ""}"><input id="find" type="search" placeholder="Busca un jugador teu" aria-label="Busca un jugador teu" autocomplete="off">${pick.slot === "EX" ? ["", "DEF", "MID", "FWD"].map(k => `<button class="btn" data-filter="${k}"><span>${k ? MANY[k] : "Tots"}</span></button>`).join("") : ""}</div>`}${sent ? "" : `<div class="hd"><span>boost</span><span>punts</span><span>passar</span></div>`}<div id="cands"></div>`; $("cands").scrollTop = 0;
+    box.slot = pick.slot + t.k; box.sent = !!sent; box.innerHTML = `<div class="ph"><h2></h2><button class="btn on" data-close><span>Fet</span></button></div><div class="acts"></div>${sent ? "" : `<div class="filt row ${pick.slot === "EX" ? "ex" : ""}"><input id="find" type="search" placeholder="Busca un jugador teu" aria-label="Busca un jugador teu" autocomplete="off">${pick.slot === "EX" ? ["", "DEF", "MID", "FWD"].map(k => `<button class="btn" data-filter="${k}"><span>${k ? MANY[k] : "Tots"}</span></button>`).join("") : ""}</div>`}${sent ? "" : `<div class="hd"><span></span><span>punts</span><span>passar</span></div>`}<div id="cands"></div>`; $("cands").scrollTop = 0;
   }
   box.querySelector("h2").textContent = `${pick.slot === "EX" ? "5è home" : MANY[p.p]}: ara, ${short(p)}`;
   box.querySelector(".acts").innerHTML = sent ? `<p class="mut">Aquesta alineació està marcada com a enviada. Desmarca-la per canviar-la.</p>` : `<button class="btn ${t.cap === p.i ? "go" : ""}" data-cap="${p.i}" aria-pressed="${t.cap === p.i}"><span>${t.cap === p.i ? "És el capità" : "Capità"}</span></button><button class="btn" data-out="${esc(p.s)}"><span>No el vull</span></button>${own ? `<button class="btn" data-undo><span>Refés-la</span></button>` : ""}<button class="btn" data-card="${p.i}"><span>Fitxa</span></button>`;
-  if (sent) { $("cands").innerHTML = ""; return; }
+  if (sent) { $("cands").innerHTML = ""; return; } box.querySelector(".hd").firstElementChild.textContent = t.cap === p.i ? "Boost sumat, sense el +50% de capità" : "Boost ja sumat als punts";
   if (!ranked) ranked = rivals(); box.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("on", b.dataset.filter === filter)); list();
 }
-const boost = w => w > 1.0001 ? `+${Math.round((w - 1) * 100)}%` : "0%";
 const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function list() {
   const t = view().t, l = ranked.filter(c => (!filter || c.p.p === filter) && (!term || plain(c.p.n + " " + c.p.team).includes(plain(term)))).slice(0, 60), dayed = new Set(l.map(c => dayShort(c.p.t))).size > 1, job = list.job = Symbol();
   $("cands").innerHTML = l.map(({ p, w, pt, no, full, held }) => {
     const now = p.i === pick.i, other = full && R.list.findIndex(z => z.k !== t.k && z.i.some(i => P[i].s === p.s)) + 1, [c, say] = state.out[p.s] ? ["bad", "Tret. Toca per tornar-lo"] : held ? ["", "Ja el tens enviat"] : other ? ["", `És a la ${other}`] : status(p, true, dayed);
-    return `<button class="card ${now ? "now" : ""} ${no ? "no" : ""}" style="--g:${glow(p.club)}" data-p="${p.i}" ${state.out[p.s] ? `data-back="${esc(p.s)}"` : now || p.off || held ? "data-info" : `data-swap="${p.i}"`} aria-label="${esc(p.n)}, ${esc(p.team)} contra ${esc(p.opp)}, ${Math.round(pt)} punts esperats, boost ${boost(w)}"><span class="im">${pic(p)}</span><span class="tx"><b>${esc(short(p))}</b><small>${esc(brief(p.team))} vs ${esc(brief(p.opp))}</small><small class="${c}">${say}</small></span><span class="bo ${w > 1.0001 ? "" : "z"}">${boost(w)}</span><span class="pt">${p.off ? "–" : Math.round(pt)}</span><span class="q" data-q="${p.i}">${no ? "" : now ? pct(t.p) : "…"}</span></button>`;
+    return `<button class="card ${now ? "now" : ""} ${no ? "no" : ""}" style="--g:${glow(p.club)}" data-p="${p.i}" ${state.out[p.s] ? `data-back="${esc(p.s)}"` : now || p.off || held ? "data-info" : `data-swap="${p.i}"`} aria-label="${esc(p.n)}, ${esc(p.team)} contra ${esc(p.opp)}, ${Math.round(pt)} punts esperats, ${boost(w)}"><span class="im">${pic(p)}</span><span class="tx"><b>${esc(short(p))}</b><small>${esc(brief(p.team))} vs ${esc(brief(p.opp))}</small><small class="${c}">${say}</small></span><span class="pt">${p.off ? "–" : Math.round(pt)}<small>${boost(w)}</small></span><span class="q" data-q="${p.i}">${no ? "" : now ? pct(t.p) : "…"}</span></button>`;
   }).join("") || `<p class="mut">No tens cap jugador així en aquests partits.</p>${filter || term ? `<button class="btn" data-clear><span>Mostra'ls tots</span></button>` : ""}`; load($("cands"));
   // Què passaria amb cadascun, sense aturar la pantalla
   const todo = l.filter(c => !c.no && c.p.i !== pick.i), step = () => { if (list.job !== job || !pick) return; const t0 = performance.now(); while (todo.length && performance.now() - t0 < 14) { const c = todo.shift(), q = c.q ??= score(swapped(t, pick.i, c.p.i, c.w)).p, el = $("cands").querySelector(`[data-q="${c.p.i}"]`); if (el) { el.textContent = pct(q); el.className = "q " + (q > t.p + .004 ? "good" : q < t.p - .004 ? "bad" : ""); } } if (todo.length) setTimeout(step, 0); }; setTimeout(step, 30);
@@ -378,7 +385,7 @@ function openLevel() {
   sh.querySelector(".lv").innerHTML = LEVELS.map(cell).join(""); pump();
 }
 const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button id="me">Compte i cartes</button><button data-help>Com funciona</button></nav>${BY}`, "menu-sheet");
-const HELP = [["Les quatre alineacions", "Són els quatre botons de baix. També pots passar d'una a l'altra lliscant el dit sobre els jugadors."], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "Toca'l i tria'n un altre: surten de més a menys punts esperats, amb la probabilitat de passar que tindries. Mantén-lo premut per veure'n la fitxa."],
+const HELP = [["Les quatre alineacions", "Són els quatre botons de sota la foto. També pots passar d'una a l'altra lliscant el dit sobre els jugadors."], ["Punts esperats", "Els que cada jugador hauria de fer de mitjana. El boost de la carta i el +50% del capità ja hi són sumats."], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "Toca'l i tria'n un altre: surten de més a menys punts esperats, amb la probabilitat de passar que tindries. Mantén-lo premut per veure'n la fitxa."],
   ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, la forma, els minuts, el rival, les quotes i qui juga contra qui: un davanter contra el teu porter resta. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."]];
 const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}${BY}`, "help-sheet");
 const ABOUT = [["Autoria", `Creada i desenvolupada per Jaumevr86. © ${YEARS}, tots els drets reservats.`], ["Sorare", "És una app independent: Sorare no l'ha feta ni hi té cap relació. Les dades i les fotos dels jugadors venen de Sorare i són dels seus propietaris."],
@@ -484,7 +491,7 @@ document.addEventListener("click", async e => {
   // Alineacions
   if (b = q("[data-go]")) return go(+b.dataset.go);
   if (q("#others")) return openPick(team[0] && team[0].i);
-  if (q("#sent")) { const t = view().t, x = freeze(t), on = !x.sent; Object.assign(x, on ? { sent: true, lost: null, was: false, who: Object.fromEntries(team.map(z => [z.s, copy(z)])) } : { sent: false, who: null, pins: {}, hand: {}, cap: null }); touch(); render(); if (on) { const k = T4.findIndex((z, n) => n > cur && z.t && !(planOf()[z.t.k] || {}).sent); if (k > 0) setTimeout(() => go(k), 350); } return; }
+  if (q("#sent")) { const t = view().t, x = freeze(t), on = !x.sent; Object.assign(x, on ? { sent: true, lost: null, was: false, who: Object.fromEntries(team.map(z => [z.s, copy(z)])) } : { sent: false, who: null, pins: {}, hand: {}, cap: null }); touch(); render(); if (on) { const k = T4.findIndex((z, n) => n > cur && z.t && !(planOf()[z.t.k] || {}).sent); if (k > 0) setTimeout(() => { go(k); scrollTo({ top: 0, behavior: still ? "auto" : "smooth" }); }, 350); } return; }
   if (b = q("[data-won]")) { const k = state.live.findIndex(y => y.until <= Date.now()), x = state.live[k]; state.live.splice(k, 1); if (+b.dataset.won) { state.target = LEVELS[Math.min(LEVELS.length - 1, LEVELS.indexOf(x.T) + 1)] || state.target; state.lives = LIVES; } else if (--state.lives < 1) { state.lives = LIVES; state.target = LEVELS[0]; } cur = 0; touch(); return render(1); }
   if (q("[data-undo]")) { const k = view().t.k; planOf()[k] = null; ranked = null; touch(); return render(1); }
   // Canviar un jugador
@@ -497,7 +504,7 @@ document.addEventListener("click", async e => {
   if (b = q("[data-put]")) { dlg.close(); return swap(+b.dataset.put); }
   if (b = q("[data-bar]")) return bout(+b.dataset.bar);
   if (b = q("[data-swap]")) return swap(+b.dataset.swap); if (b = q("[data-info]")) return openCard(+b.dataset.p);
-  if (q("#stage") && !q("#level")) { const i = target(e); if (i != null) return openPick(i); }
+  if (q("#stage") && !q("#level") || q(".line")) { const i = target(e); if (i != null) return openPick(i); }
 });
 document.addEventListener("input", e => { if (e.target.id === "find") { term = e.target.value; list(); } });
 document.addEventListener("keydown", e => { if (dlg.open || !$("hello").hidden || e.target.tagName === "INPUT") return; if (e.key === "ArrowLeft") go(cur - 1); if (e.key === "ArrowRight") go(cur + 1); if (e.key === "Escape" && pick) closePick(); });
