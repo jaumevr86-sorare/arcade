@@ -397,9 +397,19 @@ const place = () => { if (small.matches) $("team").append($("sum"), $("coach"));
 place(); small.addEventListener("change", place);
 // PC: la càmera va al jugador que assenyales, i la foto té fondària i segueix el ratolí
 const colAt = x => [...$("names").children].findIndex(el => x < el.getBoundingClientRect().right);
+// aiming: el ratolí baixa cap a la gràfica oberta. Pel camí pot passar per sobre d'un altre jugador: la càmera no hi va si no s'hi para
+let trail = [], late = 0;
+function aiming(e) {
+  trail.push([e.clientX, e.clientY]); const [x, y] = trail.length > 4 ? trail.shift() : trail[0], dy = e.clientY - y, r = $("names").querySelector(".hot .fm")?.getBoundingClientRect(); if (!r || dy <= 0) return false;
+  const at = e.clientX + (e.clientX - x) / dy * Math.max(0, r.top - e.clientY); return at > r.left && at < r.right;
+}
 document.addEventListener("pointermove", e => {
   if (e.pointerType !== "mouse" || small.matches || dlg.open) return; const st = $("stage"), r = st.getBoundingClientRect(); if (st.classList.contains("tour")) return;
-  if (!pick) { const own = e.target.closest("#names .fm"); camera(own ? [...$("names").children].indexOf(own.closest(".who")) : e.target.closest("#stage") && !e.target.closest("#level") && e.clientY > r.top + r.height * .28 ? colAt(e.clientX) : null); } if (still) return;
+  clearTimeout(late); if (!pick) {
+    const down = aiming(e), own = e.target.closest("#names .fm"), k = own ? [...$("names").children].indexOf(own.closest(".who")) : e.target.closest("#stage") && !e.target.closest("#level") && e.clientY > r.top + r.height * .28 ? colAt(e.clientX) : null;
+    if (down && !own && k !== null) late = setTimeout(() => pick || camera(k), 250); else camera(k);
+  }
+  if (still) return;
   st.style.setProperty("--mx", (e.clientX / innerWidth * 2 - 1).toFixed(3)); st.style.setProperty("--my", (e.clientY / innerHeight * 2 - 1).toFixed(3)); if (!pick) smoke.shift((e.clientX / innerWidth - .5) * .05);
 }, { passive: true });
 ["pointerdown", "wheel", "keydown"].forEach(k => document.addEventListener(k, skip, { passive: true, capture: true }));
