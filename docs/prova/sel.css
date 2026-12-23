@@ -33,3 +33,4 @@
 .f3 .tab::after{content:"";position:absolute;left:-4px;right:-4px;top:-6px;bottom:-22px}
 /* Finestra de PC baixa: la llista no hi cap i la 1 fa servir les pestanyes */
 @media(min-width:1024px) and (max-height:719px){.f1 .set{--w:126px;flex-direction:row;height:44px;margin:0 24px 0 26px}.f1 .tab{display:block;width:calc((100% - var(--w))/3);height:44px;padding:0 0 2px;text-align:center}.f1 .tab.on{display:block;width:var(--w);padding:0 0 2px;text-align:center}.f1 .tab .q{display:none}.f1 .w{display:inline-block;max-width:0;opacity:0}.f1 .on .w{display:inline-block;max-width:92px;opacity:1}.f1 .set::before{left:calc(var(--i,0)*(100% - var(--w))/3);width:var(--w);top:auto;bottom:0;height:3px;translate:none}}
+#app[hidden]~#tria,.edit #tria{display:none}
