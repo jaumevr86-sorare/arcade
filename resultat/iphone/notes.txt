@@ -1,7 +1,9 @@
-primera alineació, segons: 0.986
-frase: Envia les 4: 93% de passar. Es tanca ds. 26 a les 16:00, amb el primer partit.
-mides: {"ample":0,"alt":1576,"fotos":0,"kanit":true}
+primera alineació, segons: 1.109
+frase: Envia les 4: 94% de passar. Es tanca ds. 26 a les 16:00, amb el primer partit.
+mides: {"ample":0,"alt":1764,"fotos":0,"kanit":true}
+notes: ["Pickford 47 39 35 35 33","van de Ven 74 74 51 67 55","Wirtz 93 33 100 68 75","Haaland 66 60 66 60 86","Fernández 69 53 22 60 74"]
+barres: 5
 candidats: 60
-segons en total: 35.151
-en joc: Envia les 3: 87% de passar. Es tanca a les 16:00, amb el primer partit.
+segons en total: 37.377
+en joc: Envia les 3: 88% de passar. Es tanca a les 16:00, amb el primer partit.
 final: Nivell 300 passat amb 378,2 punts! Ara vas pel 360, amb 4 vides.HistorialD'acord
