@@ -1,4 +1,4 @@
-# Temporal: baixa amb la clau els partits de la temporada passada i prova arcade.py. Aquesta branca s'esborra després.
+# Temporal: baixa amb la clau tots els partits dels clubs de la col·lecció i torna a calibrar. Aquesta branca s'esborra després.
 name: Prova titulars
 on:
   push:
@@ -11,20 +11,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - name: Dades i partits
+      - name: Partits, lesions i calibratge
         env:
           SORARE_KEY: ${{ secrets.SORARE_KEY }}
         run: |
-          mkdir -p resultat; pip install -q numpy
-          time python3 arcade.py dades resultat || echo "::warning::dades ha fallat"
-          time python3 eines/partits.py ids.json resultat/partits.json 2025-09-01
-          time python3 - <<'P'
-          import sys, json; sys.path.insert(0, 'eines'); import onzes as O
-          g = json.load(open('resultat/partits.json')); seq = O.matches(g, {r['team'] for r in json.load(open('ids.json'))})
-          O.history('resultat/lesions.json', {p for l in seq.values() for _, _, m in l for p, x in m.items() if x[0]})
-          P
+          pip install -q numpy scipy; mkdir -p resultat; gunzip -kf resultat/partits.json.gz resultat/lesions.json.gz
+          time python3 eines/partits.py resultat/partits.json 2025-08-01
+          cp calibration.json resultat/calibration.json
+          time python3 eines/calibra.py resultat/partits.json resultat/lesions.json resultat/calibration.json | grep -v '^lesions'
+          time python3 eines/parelles.py resultat/partits.json resultat/calibration.json
       - name: Desa-ho a la branca
         run: |
-          gzip -9 resultat/*.json; ls -la resultat
+          gzip -9f resultat/partits.json resultat/lesions.json; ls -la resultat
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f resultat; git commit -q -m "Resultat de la prova"; git push
