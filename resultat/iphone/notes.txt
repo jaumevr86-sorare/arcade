@@ -1,15 +1,15 @@
-safari principal: {"amplada":402,"foto":"0,0,402,438","botons":"20,646,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
 app principal: {"amplada":402,"foto":"0,0,402,502","botons":"20,806,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
-mac principal: {"amplada":1440,"foto":"0,0,1440,853","botons":"1066,170,314,56","equip":"app","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
-safari cinquè: {"amplada":402,"foto":"0,0,402,438","botons":"20,646,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"4","ara":4,"llista":false}
 app cinquè: {"amplada":402,"foto":"0,0,402,502","botons":"20,806,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"4","ara":4,"llista":false}
-safari barra: Últims 5mitjana 56
 app barra: Últims 5mitjana 56
-safari passa fitxes: {"amplada":402,"foto":"0,0,402,438","botons":"20,646,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"1","ara":1,"llista":false}
 app passa fitxes: {"amplada":402,"foto":"0,0,402,502","botons":"20,806,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"1","ara":1,"llista":false}
-mac llista: true
-safari llista: true
 app llista: true
-mac hores: 13 partits, de ds. 26 a dt. 29 
-safari hores: 13 partits, de ds. 26 a dt. 29 
 app hores: 13 partits, de ds. 26 a dt. 29 
+mac principal: {"amplada":1440,"foto":"0,0,1440,853","botons":"1066,170,314,56","equip":"app","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
+mac llista: true
+mac hores: 13 partits, de ds. 26 a dt. 29 
+safari principal: {"amplada":402,"foto":"0,0,402,438","botons":"20,646,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
+safari cinquè: {"amplada":402,"foto":"0,0,402,438","botons":"20,646,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"4","ara":4,"llista":false}
+safari barra: Últims 5mitjana 56
+safari passa fitxes: {"amplada":402,"foto":"0,0,402,438","botons":"20,646,362,56","equip":"team","barra":"linear-gradient(rgb(240, 206, 29), color(srgb 0.941176 0.807843 0.113725 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"1","ara":1,"llista":false}
+safari llista: true
+safari hores: 13 partits, de ds. 26 a dt. 29 
