@@ -1,0 +1,75 @@
+t-app principal: {"on":"0","classes":"all","y":0,"alt":2055,"amplada":402,"foto":"0,0,402,524","capita":"21,68,360,360","petites":3,"focus":"BODY","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+t-pc principal: {"on":"0","classes":"all","y":0,"alt":1829,"amplada":1440,"foto":"0,0,1440,853","capita":"203,6,605,605","petites":3,"focus":"BODY","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+t-app petites: [{"up":true,"op":"1","fotos":5,"noms":"Alisson,Jacquet,Doku,Szoboszlai,Isak","od":"49%de passar","peu":"297 punts esperats | Es tanca ds. 26 a les 18:30"},{"up":true,"op":"1","fotos":5,"noms":"Suzuki,Elvedi,Gross,Jackson,Dewsbury-Hall…","od":"50%de passar","peu":"294 punts esperats | Es tanca ds. 26 a les 13:30"},{"up":true,"op":"1","fotos":5,"noms":"Horníček,Anderson,Khusanov,Ndiaye,Barnes","od":"38%de passar","peu":"280 punts esperats | Es tanca ds. 26 a les 21:00"}]
+t-app abans d'obrir la 3: {"on":"0","classes":"all","y":1076,"alt":2055,"amplada":402,"foto":"0,-1076,402,524","capita":"21,-1008,360,360","petites":3,"focus":"BODY","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+t-pc petites: [{"up":true,"op":"1","fotos":5,"noms":"Alisson,Jacquet,Doku,Szoboszlai,Isak","od":"49%de passar","peu":"297 punts esperats | Es tanca ds. 26 a les 18:30"},{"up":true,"op":"1","fotos":5,"noms":"Suzuki,Elvedi,Gross,Jackson,Dewsbury-Hall","od":"50%de passar","peu":"294 punts esperats | Es tanca ds. 26 a les 13:30"},{"up":true,"op":"1","fotos":5,"noms":"Horníček,Anderson,Khusanov,Ndiaye,Barnes","od":"38%de passar","peu":"280 punts esperats | Es tanca ds. 26 a les 21:00"}]
+t-pc abans d'obrir la 3: {"on":"0","classes":"all","y":894,"alt":1829,"amplada":1440,"foto":"0,-894,1440,853","capita":"203,-888,605,605","petites":3,"focus":"BODY","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+t-app oberta la 3: {"on":"2","classes":"solo","y":0,"alt":1028,"amplada":402,"foto":"0,0,402,524","capita":"21,68,360,360","petites":0,"focus":"back","historia":"{\"solo\":1}","noms":"Suzuki,Elvedi,Gross,Jackson,Dewsbury-Hall","odds":"50%de passar"}
+t-pc oberta la 3: {"on":"2","classes":"solo","y":0,"alt":900,"amplada":1440,"foto":"0,0,1440,853","capita":"203,12,605,605","petites":0,"focus":"back","historia":"{\"solo\":1}","noms":"Suzuki,Elvedi,Gross,Jackson,Dewsbury-Hall","odds":"50%de passar"}
+t-pc torna amb el botó: {"on":"0","classes":"all","y":894,"alt":1829,"amplada":1440,"foto":"0,-894,1440,853","capita":"218,-875,605,605","petites":3,"focus":"strip up","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+t-app torna amb el botó: {"on":"0","classes":"all","y":1076,"alt":2055,"amplada":402,"foto":"0,-1076,402,524","capita":"21,-1008,360,360","petites":3,"focus":"strip up","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+t-pc oberta un altre cop: {"on":"2","classes":"solo","y":0,"alt":900,"amplada":1440,"foto":"0,0,1440,853","capita":"206,110,513,513","petites":0,"focus":"back","historia":"{\"solo\":1}","noms":"Suzuki,Elvedi,Gross,Jackson,Dewsbury-Hall","odds":"50%de passar"}
+t-app oberta un altre cop: {"on":"2","classes":"solo","y":0,"alt":1028,"amplada":402,"foto":"0,0,402,524","capita":"21,68,360,360","petites":0,"focus":"back","historia":"{\"solo\":1}","noms":"Suzuki,Elvedi,Gross,Jackson,Dewsbury-Hall","odds":"50%de passar"}
+t-pc torna amb enrere: {"on":"0","classes":"all","y":894,"alt":1829,"amplada":1440,"foto":"0,-894,1440,853","capita":"202,-882,605,605","petites":3,"focus":"strip up","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+t-app torna amb enrere: {"on":"0","classes":"all","y":1076,"alt":2055,"amplada":402,"foto":"0,-1076,402,524","capita":"8,-1001,356,356","petites":3,"focus":"strip up","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+t-app el selector obre la 4: {"on":"3","classes":"solo","y":0,"alt":1028,"amplada":402,"foto":"0,0,402,524","capita":"21,68,360,360","petites":0,"focus":"tile  on","historia":"{\"solo\":1}","noms":"Horníček,Anderson,Khusanov,Ndiaye,Barnes","odds":"38%de passar"}
+t-pc el selector obre la 4: {"on":"3","classes":"solo","y":0,"alt":900,"amplada":1440,"foto":"0,0,1440,853","capita":"190,15,605,605","petites":0,"focus":"tile  on","historia":"{\"solo\":1}","noms":"Horníček,Anderson,Khusanov,Ndiaye,Barnes","odds":"38%de passar"}
+t-pc canviant un jugador: {"on":"3","classes":"solo","y":0,"alt":900,"amplada":1440,"foto":"0,0,1440,900","capita":"300,229,430,430","petites":0,"focus":"btn on","historia":"{\"solo\":1}","noms":"Horníček,Anderson,Khusanov,Ndiaye,Barnes","odds":"38%de passar"}
+t-pc enrere tanca el canvi: {"on":"3","classes":"solo","y":0,"alt":900,"amplada":1440,"foto":"0,0,1440,853","capita":"220,23,590,590","petites":0,"focus":"BODY","historia":"{\"solo\":1}","noms":"Horníček,Anderson,Khusanov,Ndiaye,Barnes","odds":"38%de passar"}
+t-pc el selector torna a la 1: {"on":"0","classes":"all","y":0,"alt":1829,"amplada":1440,"foto":"0,0,1440,853","capita":"190,17,605,605","petites":3,"focus":"tile  on","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+t-app canviant un jugador: {"on":"3","classes":"solo","y":0,"alt":874,"amplada":402,"foto":"0,0,402,315","capita":"112,94,179,179","petites":0,"focus":"btn on","historia":"{\"solo\":1}","noms":"Horníček,Anderson,Khusanov,Ndiaye,Barnes","odds":"38%de passar"}
+t-app enrere tanca el canvi: {"on":"3","classes":"solo","y":0,"alt":1295,"amplada":402,"foto":"0,0,402,524","capita":"48,129,306,306","petites":0,"focus":"BODY","historia":"{\"solo\":1}","noms":"Horníček,Anderson,Khusanov,Ndiaye,Barnes","odds":"38%de passar"}
+t-app el selector torna a la 1: {"on":"0","classes":"all","y":0,"alt":2055,"amplada":402,"foto":"0,0,402,524","capita":"21,68,360,360","petites":3,"focus":"tile  on","historia":"null","noms":"Pickford,van de Ven,Wirtz,Haaland,Fernández","odds":"66%de passar"}
+pc foto 0-benvinguda 49.0
+app foto 0-benvinguda 49.8
+pc foto 1-entrada1 57.9
+pc foto 1-entrada2 59.3
+app foto 1-entrada1 60.0
+pc foto 1-entrada3 60.7
+app foto 1-entrada2 61.8
+pc foto 1-entrada4 62.0
+pc foto 1-entrada5 63.4
+app foto 1-entrada3 63.5
+app foto 1-entrada4 65.3
+pc foto 2-principal 66.7
+pc principal: {"amplada":1440,"foto":"0,0,1440,853","botons":"1040,98,364,160","equip":"app","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
+app foto 1-entrada5 67.2
+pc foto 3-ratoli 69.8
+app foto 2-principal 70.7
+app principal: {"amplada":402,"foto":"0,0,402,524","botons":"20,43,362,46","equip":"team","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"-","ara":-1,"llista":false}
+pc foto 4-globus 71.9
+pc globus: Brentford 1-1 Man. City · 5/12titular, 90 min · 1 gol
+app toca la foto a la dreta: 4
+app torna a tocar-lo: true
+pc foto 6-llista 74.1
+pc llista: true
+app toca fora de la finestra: false
+pc foto 7-fitxa 77.8
+app foto 3-cinque 80.3
+app cinquè: {"amplada":402,"foto":"0,0,402,524","botons":"20,43,362,46","equip":"team","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"4","ara":4,"llista":false}
+app alçades amb el cinquè: 503/230/2322
+pc foto 8-tercera 81.8
+pc selector: 98 · 160 · - · 0 · 3 · 1040+364 1040+364 1040+364 1040+364
+app foto 4-partit 82.3
+app partit obert: Man. City 3-3 Chelsea · 12/12titular, 90 min 551/230/2370
+pc foto 9-baix 82.8
+app foto 4-partits-baix 83.4
+app tancat: 0 503/230/2322
+app tallats: 
+app partits per fitxa: 10,10,10,10,10
+app passa fitxes: {"amplada":402,"foto":"0,0,402,524","botons":"20,43,362,46","equip":"team","barra":"linear-gradient(rgb(37, 237, 54), color(srgb 0.145098 0.929412 0.211765 / 0.34))","selector":"linear-gradient(90deg, rgba(255, 45, 63, 0.25), rgb(255, 45,","f":"--f","camera":"1","ara":1,"llista":false}
+pc hores: 13 partits, de ds. 26 a dt. 29 
+app foto 5-passa 87.1
+pc foto a-menu 88.2
+app foto 6-llista 89.2
+app llista: true
+app foto 7-fitxa 92.6
+app foto 8-tercera 96.4
+app selector: 0 · 46 · stuck · 154 · 3 · 20+78 98+78 176+128 304+78
+app selector, avall: 0 · 46 · stuck · 154 · 3 · 20+78 98+78 176+128 304+78
+app foto 8-enganxat 97.6
+app canviat avall: 0 · 46 · stuck · 154 · 2 · 20+78 98+128 226+78 304+78
+app foto 8-canviat 99.7
+app foto 9-baix 101.1
+app hores: 13 partits, de ds. 26 a dt. 29 
+app foto a-menu 106.3
