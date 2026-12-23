@@ -18,6 +18,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 
 - **Els quatre botons de baix** són les quatre alineacions. També pots lliscar amb el dit d'una a l'altra.
 - **El selector d'hores** diu fins quan es miren partits: 24 h, 48 h… fins a una setmana. Una mateixa alineació pot barrejar jugadors de tots els partits que hi entren. Toca la línia de sota per treure o afegir partits un a un.
+- **Sota cada jugador** hi ha la seva nota de Sorare en els últims cinc partits, la més recent a la dreta: verda de 60 amunt, vermella per sota de 40, amb vora si va sortir de suplent i un guió si no va jugar.
 - **Toca un jugador** per veure els que poden ocupar el seu lloc, de més a menys punts esperats: passa a primer pla sense moure's de lloc. **Mantén-lo premut** per obrir-ne la fitxa.
 - **Toca el nivell** per canviar-lo i dir quantes vides et queden.
 - **El logo** torna a l'inici. **El menú** de dalt a la dreta porta al nivell i les vides, a l'historial, al compte i a l'ajuda.

@@ -52,7 +52,7 @@ p{margin:0 0 10px}h1,h2,h3{font:italic 800 24px/1.1 var(--num);margin:0}
 .who{position:relative;padding:0 2px;text-align:center;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden}
 .who>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who .pos{font-size:12px;line-height:16px;color:#c6c6d2}.who .ex{color:var(--cyan)}.who.cap .pos{color:var(--gold)}
-.who .nm{padding:0 2px;font:600 calc(14px*var(--k,1))/19px Kanit}.who .vs,.who .st{color:var(--mut)}.who .good{color:var(--ok)}.who .bad{color:var(--warn)}
+.who .nm{padding:0 2px;font:600 calc(14px*var(--k,1))/19px Kanit}.who .ln{color:var(--mut)}.who .st:not(:empty)::before{content:", "}.who .good{color:var(--ok)}.who .bad{color:var(--warn)}
 .who .bo{font-size:12px;line-height:16px;color:var(--mut)}.who.cap .pt{color:var(--gold)}
 .wait #stage .fig img{filter:brightness(.5)}.wait #odds:not(.live) b{opacity:.35}
 
@@ -64,9 +64,12 @@ p{margin:0 0 10px}h1,h2,h3{font:italic 800 24px/1.1 var(--num);margin:0}
 #coach.alert .tx b{color:var(--warn)}#coach .yn{display:flex;gap:8px;margin:8px 4px 0}#coach .yn .btn{flex:1 1 0;width:auto;color:#fff;text-decoration:none}
 #tiles{position:sticky;z-index:1;top:var(--safe);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 22px;flex:none;background:var(--bg)}
 #tiles::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--safe);background:var(--bg)}#tiles::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;background:linear-gradient(var(--bg),#07070a00);pointer-events:none}
+/* Notes dels últims cinc partits: amb números a les files i, a la foto del mòbil, cinc barres */
+.r5{display:flex;gap:6px}.r5 b{position:relative;width:34px;font:600 14px/22px Kanit;text-align:center;background:#ffffff14;transform:var(--sk)}.r5 .good{background:#5fe08a2b}.r5 .bad{background:#ff8a7a26}.r5 .no{background:none;color:var(--mut);font-weight:400}
+.r5 .su{background:none;box-shadow:inset 0 0 0 1px #ffffff40}.r5 .su.good{box-shadow:inset 0 0 0 1px #5fe08a80}.r5 .su.bad{box-shadow:inset 0 0 0 1px #ff8a7a80}.r5 b:last-child::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:currentColor}
 /* Una fila per jugador */
 #rows{padding:6px 20px 0}
-.line{width:100%;display:grid;grid-template-columns:58px minmax(0,1fr) 80px;align-items:center;column-gap:14px;padding:18px 0;text-align:left;border-top:1px solid #ffffff14}.line:first-child{border-top:0}.line:not([data-p=""]):active{background:#ffffff0f;box-shadow:-20px 0 0 #ffffff0f,20px 0 0 #ffffff0f}
+.line{width:100%;display:grid;grid-template-columns:58px minmax(0,1fr) 80px;align-items:center;gap:10px 14px;padding:18px 0;text-align:left;border-top:1px solid #ffffff14}.line .lb{font-size:12px;color:var(--mut)}.line .r5{grid-column:2/4}.line:first-child{border-top:0}.line:not([data-p=""]):active{background:#ffffff0f;box-shadow:-20px 0 0 #ffffff0f,20px 0 0 #ffffff0f}
 .line .im{position:relative;width:58px;height:74px;overflow:hidden;transform:var(--sk);background:radial-gradient(80% 70% at 50% 30%,var(--g),#0000),#ffffff0d}.line img{position:absolute;left:-19px;top:0;width:96px;height:96px;object-fit:contain;transform:var(--un)}
 .line .tx>*{display:block}.line .k{font-size:14px;line-height:18px;color:var(--mut)}.line .k b{font-weight:600}.line .k .ex{color:var(--cyan)}.line .k i{display:inline-block;margin-left:8px;padding:0 6px;background:var(--gold);color:#000;font:600 12px/17px Kanit;transform:var(--sk)}
 .line .nm{font:italic 800 21px/27px var(--num)}.line .tm{font-size:14px;line-height:19px}.line .tm span,.line .vs{color:var(--mut)}.line .vs{font-size:14px;line-height:19px}
@@ -80,7 +83,8 @@ p{margin:0 0 10px}h1,h2,h3{font:italic 800 24px/1.1 var(--num);margin:0}
 .tile .tag{left:21px;top:5px;width:14px;height:14px;font-weight:600;font-size:10px;line-height:14px;text-align:center;border-radius:50%;background:var(--ok);color:#04210d}.tile .tag.al{background:var(--warn);color:#2a0500}
 .tile.off{opacity:.4}.tile.off .q{font:400 12px/1.2 Kanit}
 
-@media(max-width:899px){#names{padding-top:8px}#names .tm,#names .vs,#names .st,#names .pt,#names .bo{display:none}}
+@media(max-width:899px){#stage{--low:84px}#names{padding-top:8px}#names .tm,#names .ln,#names .pt,#names .bo,.edit #names .r5{display:none}
+#names .r5{justify-content:center;align-items:flex-end;gap:3px;height:22px;margin-top:5px;overflow:visible}#names .r5 b{width:7px;height:calc(3px + var(--v,0)*.19px);background:#ffffff80;box-shadow:none;font-size:0}#names .r5 b::after{display:none}#names .r5 .good{background:var(--ok)}#names .r5 .bad{background:var(--warn)}#names .r5 .no{background:#ffffff40}}
 
 /* ---------- Canviar un jugador ---------- */
 #pick{display:none;flex-direction:column;flex:1 1 64%;min-height:0;background:#0b0b10}
@@ -96,7 +100,7 @@ p{margin:0 0 10px}h1,h2,h3{font:italic 800 24px/1.1 var(--num);margin:0}
 .filt{gap:8px;padding:6px 18px 8px;margin-top:-6px;flex:none}.filt .btn{flex:none}.ex #find{min-width:40px}.ex #find:focus~.btn,.ex #find:not(:placeholder-shown)~.btn{display:none}
 .hd{display:grid;grid-template-columns:minmax(0,1fr) 74px 54px;padding:4px 20px 6px;font-size:12px;color:var(--mut)}.hd span+span{text-align:right}
 #cands{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(14px + env(safe-area-inset-bottom,0px))}
-.card{width:100%;display:grid;grid-template-columns:50px minmax(0,1fr) 74px 54px;align-items:center;column-gap:0;padding:13px 0;text-align:left;border-top:1px solid #ffffff12}
+.card{width:100%;display:grid;grid-template-columns:50px minmax(0,1fr) 74px 54px;align-items:center;gap:8px 0;padding:13px 0;text-align:left;border-top:1px solid #ffffff12}.card .r5{grid-column:2/5;padding-left:13px}
 .card .im{position:relative;width:50px;height:58px;overflow:hidden;transform:var(--sk);background:radial-gradient(80% 70% at 50% 30%,var(--g),#0000),#ffffff0d}.card img{position:absolute;left:-15px;top:1px;width:80px;height:80px;object-fit:contain;transform:var(--un)}
 .card .tx{padding-left:13px;line-height:1.25}.card .tx>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card .tx b{font:italic 800 18px/1.3 var(--num)}.card .tx small{font-size:12px;color:var(--mut)}.card .tx .good{color:var(--ok)}.card .tx .bad{color:var(--warn)}
 .card .pt{font:italic 800 24px/1 var(--num);text-align:right}.card .pt small{display:block;margin-top:5px;font:400 12px/15px Kanit;color:var(--mut);white-space:nowrap}.card .q{text-align:right;font-weight:600;font-size:16px;color:#d5d5de}.card .q.good{color:var(--ok)}.card .q.bad{color:var(--warn)}
@@ -154,12 +158,13 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:359px){.card{grid-template-columns:44px minmax(0,1fr) 72px 44px}.hd{grid-template-columns:minmax(0,1fr) 72px 44px}.card .im{width:44px}.card .tx{padding-left:10px}.line{grid-template-columns:50px minmax(0,1fr) 78px;column-gap:10px}.line .im{width:50px}#level b{font-size:50px}#odds b{font-size:42px}#tiles{gap:9px;padding-inline:16px}}
 @media(min-width:900px){
 #app{height:100dvh;min-height:660px;display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(calc(var(--bar) + 12px),1fr) auto auto auto auto minmax(24px,1fr) auto;padding:0;max-width:1500px;margin:auto;--top:16px;--bar:64px}#app::before{content:"";box-sizing:border-box;grid-column:2;grid-row:1;height:var(--bar);border-bottom:1px solid #ffffff24}.edit #app::before{display:none}
-#rows{display:none}#stage{grid-column:1;grid-row:1/7;height:auto;--low:196px}#sum,#view,#coach,#tiles,#pick{grid-column:2}#tiles{grid-row:2;position:relative;top:auto;padding:0 26px;background:none}#tiles::before,#tiles::after{display:none}#sum{grid-row:3;margin:22px 24px 0;border:0}#view{grid-row:4;padding:38px 24px 0}#coach{grid-row:5;padding:36px 24px 0}#foot{grid-column:1/-1;grid-row:7;display:flex;margin-top:30px}.tile{height:58px}.tile img{width:60px;height:60px}
-.who .pos{font-size:16px;line-height:22px}.who .nm{font:italic 800 calc(24px*var(--k,1))/30px var(--num)}.who .tm{font-size:16px;line-height:21px}.who .vs,.who .st{font-size:14px;line-height:20px}.who .pt{font:italic 800 34px/44px var(--num)}.who .bo{font-size:14px;line-height:19px;white-space:normal}
+#rows{display:none}#stage{grid-column:1;grid-row:1/7;height:auto;--low:216px}#sum,#view,#coach,#tiles,#pick{grid-column:2}#tiles{grid-row:2;position:relative;top:auto;padding:0 26px;background:none}#tiles::before,#tiles::after{display:none}#sum{grid-row:3;margin:22px 24px 0;border:0}#view{grid-row:4;padding:38px 24px 0}#coach{grid-row:5;padding:36px 24px 0}#foot{grid-column:1/-1;grid-row:7;display:flex;margin-top:30px}.tile{height:58px}.tile img{width:60px;height:60px}
+.who .pos{font-size:16px;line-height:22px}.who .nm{font:italic 800 calc(24px*var(--k,1))/30px var(--num)}.who .tm{font-size:16px;line-height:21px}.who .ln{font-size:14px;line-height:20px;white-space:normal}.who .pt{font:italic 800 34px/44px var(--num)}.who .bo{font-size:14px;line-height:19px;white-space:normal}.who .r5{justify-content:center;align-items:flex-start;gap:5px;margin-top:10px;height:28px;flex:none}.who .r5 b{flex:0 1 28px}
 #head{padding:0 30px;gap:24px}.mark{width:43px;height:32px}#clock{display:flex;align-items:baseline;gap:9px}#clock small,#clock em{display:inline;font-size:14px;line-height:20px}#clock b{font-size:21px;line-height:24px}#life{gap:5px;margin-right:0}#life svg{width:19px;height:19px}#mine{display:block;font-size:14px;font-weight:600}#menu{width:32px;height:23px}#menu i{height:4px}#odds{top:calc(var(--bar) + 10px)}#level{left:24px;top:calc(var(--bar) + 8px)}#level b{font-size:118px;letter-spacing:-6px;-webkit-text-stroke-width:3px}#level small{font-size:16px}#odds{right:28px}#odds b{font-size:92px}#odds small{font-size:16px}.badge{font-size:21px;line-height:29px;padding:0 13px}
 .foot,#hello .foot,#none .foot{justify-content:flex-start;gap:6px 28px;padding:13px 30px 14px;border-top:1px solid #ffffff14;font-size:14px;line-height:20px}.foot .wide{display:inline}.foot .wide+:not(.wide){margin-left:auto}#hello .foot{background:#07070a}
-.edit #stage{--low:196px}.edit #app{--top:16px}.edit #pick{grid-row:1/7}.edit #odds b{font-size:92px}.edit [data-sel="3"] #odds,.edit [data-sel="4"] #odds{left:32px}
+.edit #stage{--low:216px}.edit #app{--top:16px}.edit #pick{grid-row:1/7}.edit #odds b{font-size:92px}.edit [data-sel="3"] #odds,.edit [data-sel="4"] #odds{left:32px}
 dialog{margin:auto}}
+@media(min-width:900px) and (max-width:1249px){#stage,.edit #stage{--low:238px}.who .r5{gap:2px}.who .r5 b{flex-basis:19px;font-size:12px}.who .ln>*{display:block}.who .st:not(:empty)::before{content:none}}
 @media(prefers-reduced-motion:no-preference){
 .edit #pick{animation:up .28s cubic-bezier(.2,.9,.2,1)}dialog.menu-sheet[open]{animation:side .26s cubic-bezier(.2,.9,.2,1)}@keyframes side{from{transform:translateX(60px);opacity:0}}dialog[open]:not(.menu-sheet){animation:up .26s cubic-bezier(.2,.9,.2,1)}@keyframes up{from{transform:translateY(60px);opacity:0}}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
