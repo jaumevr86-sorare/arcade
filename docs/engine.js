@@ -127,11 +127,11 @@ function engine(data) {
     // Les millors alineacions que es tanquen a l'hora lock, segons mitjana i variància: [marge fins a l'objectiu, porter, quatre de camp i capità].
     // swaps: comptant que en tancar-la canviaries els que no surten a l'onze
     function search(free, lock, top, keep, count, cap, swaps) {
-      const now = free.filter(c => c.t >= lock).map(c => { const k = swaps && c.t <= lock + WINDOW ? 1 : 0; return { ...c, k, e: M[k][c.a] }; });
+      const now = free.filter(c => c.t >= lock).map(c => { const k = swaps && c.t <= lock + WINDOW ? 1 : 0; return { ...c, k, e: M[k][c.a], base: mean(c.i) }; });
       const by = POS.map((p, k) => now.filter(c => c.p === p).sort((x, y) => y.must - x.must || y.w * y.e - x.w * x.e || x.a - y.a).slice(0, top[k])); if (by.some(l => !l.length)) return [];
       const C = by.flat(), m = C.length, E = C.map(c => c.w * c.e), B = C.map(c => CAP * c.e), W = new Float64Array(m * m), X = new Float64Array(m * m), must = C.map(c => c.must ? 1 : 0), capAt = cap < 0 ? -1 : C.findIndex(c => c.i === cap);
       for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) { const v = V[C[a].k][C[a].a * n + C[b].a]; W[a * m + b] = C[a].w * C[b].w * v; X[a * m + b] = 2 * CAP * C[a].w * v; }   // X: el que hi afegeix el capità b
-      const U = C.map(c => CAP * CAP * V[c.k][c.a * n + c.a]), ids = []; let s = 0; for (const l of by) { ids.push(l.map((_, j) => s + j)); s += l.length; }
+      const U = C.map(c => CAP * CAP * V[c.k][c.a * n + c.a]), rank = C.map((_, j) => j).sort((x, y) => C[y].base - C[x].base || x - y), R = new Int32Array(m), ids = []; rank.forEach((x, j) => R[x] = j); let s = 0; for (const l of by) { ids.push(l.map((_, j) => s + j)); s += l.length; }
       let z = [], id = [], th = Infinity; const t = [0, 0, 0, 0, 0];
       const cut = () => { const o = z.map((_, j) => j).sort((x, y) => z[x] - z[y]).slice(0, keep); id = o.map(j => id[j]); z = o.map(j => z[j]); if (z.length === keep) th = z[keep - 1]; };
       for (let two = 1; two < 4; two++) {                 // la posició que posa el 5è home
@@ -142,13 +142,13 @@ function engine(data) {
           for (const c of G) {
             const e3 = e2 + E[c], v3 = v2 + W[c * m + c] + 2 * (W[a * m + c] + W[b * m + c]);
             for (const d of D) {
-              const e4 = e3 + E[d], m4 = Math.max(B[a], B[b], B[c], B[d]), v4 = v3 + W[d * m + d] + 2 * (W[a * m + d] + W[b * m + d] + W[c * m + d]), q = must[a] + must[b] + must[c] + must[d];
+              const e4 = e3 + E[d], f4 = [a, b, c, d].reduce((x, y) => R[y] < R[x] ? y : x), v4 = v3 + W[d * m + d] + 2 * (W[a * m + d] + W[b * m + d] + W[c * m + d]), q = must[a] + must[b] + must[c] + must[d];
               for (const g of ids[0]) {
                 if (q + must[g] !== count) continue;
                 const e5 = e4 + E[g], v5 = v4 + W[g * m + g] + 2 * (W[a * m + g] + W[b * m + g] + W[c * m + g] + W[d * m + g]);
                 t[0] = g; t[1] = a; t[2] = b; t[3] = c; t[4] = d;
-                for (let h = 0; h < 5; h++) {
-                  const x = t[h]; if (capAt >= 0 ? x !== capAt : !h && B[g] <= m4) continue;      // el porter, només si és de qui més se n'espera
+                const x = capAt >= 0 ? t.includes(capAt) ? capAt : -1 : R[g] < R[f4] ? g : f4;      // capità: el de més punts esperats sense boost, si no n'hi ha un de triat a mà
+                if (x >= 0) {
                   const y = (T - e5 - B[x]) / Math.sqrt(v5 + U[x] + X[g * m + x] + X[a * m + x] + X[b * m + x] + X[c * m + x] + X[d * m + x] + 1e-6);
                   if (y < th) { z.push(y); id.push([g, a, b, c, d, x]); if (z.length >= 4 * keep) cut(); }
                 }
@@ -197,6 +197,9 @@ function engine(data) {
   // Els partits simulats es queden una mica curts a 360 i es passen als dos nivells més alts: params.level hi posa la diferència amb el que ha passat en jornades de veritat
   function real(p, T) { return p > 0 && p < 1 ? 1 / (1 + (1 - p) / p * Math.exp(-((params.level || {})[T] || 0))) : p; }
 
+  // Capità d'una alineació: de qui més punts s'esperen sense boost. El +50% es calcula sobre aquests punts i el boost de la carta s'hi suma a part
+  function captain(ids) { return ids.reduce((a, b) => mean(b) > mean(a) ? b : a); }
+
   // Suma de l'alineació, tal com està, en cada partit simulat. from: la meitat que es fa servir; per defecte, la que no serveix per triar. swaps: amb els canvis que faries en tancar-la
   function totals(t, from = HALF, swaps = false) {
     const v = new Float32Array(HALF), lock = lockOf(t.i);
@@ -209,7 +212,7 @@ function engine(data) {
     const pair = t.i.filter(i => players[i].p === two).sort((a, b) => (b === t.cap) - (a === t.cap) || mean(b) - mean(a));
     return out.set(pair[1], "EX");
   }
-  return { sim, mean, plan, totals, real, slots, weight, pool };
+  return { sim, mean, plan, totals, real, slots, weight, pool, captain };
 }
 return { engine, squad, expected, POS, LEVELS, HALF };
 });

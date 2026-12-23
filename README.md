@@ -61,11 +61,12 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 
 1. Punts esperats de cada jugador si és titular: mitjana dels últims 40 partits, forma dels últims 5 i rival segons les quotes del partit.
 2. Probabilitat de ser titular: què ha fet als últims vuit partits del seu club, minuts, dies de descans, competicions europees, lesions i sancions. Quan surt l'onze oficial, només queden els titulars.
-3. Simula 6.000 vegades cada partit. Amb la meitat tria les alineacions que passen més sovint i amb l'altra meitat, que no ha vist, calcula les probabilitats.
-4. Una alineació es tanca amb el primer partit, i llavors només se saben els onzes d'aquella hora. Els jugadors de partits posteriors hi entren amb el risc de no ser titulars.
-5. L'hora es tria comptant que, amb els onzes a la mà, canviaries els que no hi surtin. Els cinc que es proposen i el percentatge que es veu són de l'alineació tal com està.
-6. Quantes enviar-ne: una que falla costa una vida, i sense vides es torna al primer nivell. Es compara el que donarien avui amb el que donarien les mateixes vides els dies que queden de temporada.
-7. Fins a quatre alineacions alhora. Dins d'una mateixa alineació no repeteix mai cap jugador; en alineacions diferents, tantes vegades com unitats tinguis.
+3. El capità és el jugador de més punts esperats sense boost, comptant també l'opció que no jugui. El +50% s'hi aplica sobre aquests punts i el boost de la carta s'hi suma a part. Si en tries un altre a mà, es respecta.
+4. Simula 6.000 vegades cada partit. Amb la meitat tria les alineacions que passen més sovint i amb l'altra meitat, que no ha vist, calcula les probabilitats.
+5. Una alineació es tanca amb el primer partit, i llavors només se saben els onzes d'aquella hora. Els jugadors de partits posteriors hi entren amb el risc de no ser titulars.
+6. L'hora es tria comptant que, amb els onzes a la mà, canviaries els que no hi surtin. Els cinc que es proposen i el percentatge que es veu són de l'alineació tal com està.
+7. Quantes enviar-ne: una que falla costa una vida, i sense vides es torna al primer nivell. Es compara el que donarien avui amb el que donarien les mateixes vides els dies que queden de temporada.
+8. Fins a quatre alineacions alhora. Dins d'una mateixa alineació no repeteix mai cap jugador; en alineacions diferents, tantes vegades com unitats tinguis.
 
 Les fotos són les oficials de Sorare i es carreguen dels seus servidors. Aquest projecte no té cap relació amb Sorare.
 
