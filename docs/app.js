@@ -608,7 +608,7 @@ function hit(x) {
   if (!small.matches) return team.find(z => z.col === colAt(x)); const big = !pick && team.find(z => z.col === here), f = big && figs.get(big.s)?.getBoundingClientRect(); if (f && Math.abs(x - f.left - f.width / 2) < f.width * .3) return big;
   const r = $("stage").getBoundingClientRect(), u = (x - r.left) / r.width, c = !pick && here < 0 && team.find(z => z.cap); return c && Math.abs(u - .5) < Math.min(.16, .17 * r.height / r.width) ? c : team[clip(Math.floor(u * 5), 0, 4)];
 }
-let hold = 0, held = false, sx = 0, sy = 0, drag = 0, kind = "mouse", rub = null, rubbed = 0;      // kind: ratolí o dit; rub: les barres que es recorren amb el dit
+let hold = 0, held = false, sx = 0, sy = 0, drag = 0, kind = "mouse", rub = null;      // kind: ratolí o dit; rub: les barres que es recorren amb el dit
 const slide = (el, k) => el.classList.contains("big") ? bout(k) : unfold(el, k);
 document.addEventListener("pointerdown", e => {
   if (e.button) return; kind = e.pointerType; const f = e.target.closest("#rows .fm,.fm.big"); rub = f && { el: f, was: f.sel ?? null, moved: false }; if (kind !== "mouse" && !tip.hidden) leave();
@@ -623,12 +623,12 @@ document.addEventListener("pointermove", e => {
 });
 const release = e => { clearTimeout(hold); if (drag === 2) { const dx = e.clientX - sx; $("stage").classList.remove("drag"); $("stage").style.setProperty("--dx", "0px"); smoke.shift(0); held = true; if (e.type === "pointerup" && Math.abs(dx) > 44) go(cur + (dx < 0 ? 1 : -1)); } drag = 0; };
 // Un toc a una barra d'una fitxa n'obre o en tanca el detall. Es mira en aixecar el dit perquè a l'iPhone un clic sobre un dibuix no sempre arriba
-document.addEventListener("pointerup", e => { release(e); if (!rub || rub.el.classList.contains("big")) return; const { el, was, moved } = rub, k = which(el, e.clientX); rub = null; rubbed = Date.now(); if (!moved && !held) unfold(el, k === was ? null : k); });
+document.addEventListener("pointerup", e => { release(e); if (!rub || rub.el.classList.contains("big")) return; const { el, was, moved } = rub, k = which(el, e.clientX); rub = null; if (!moved && !held) unfold(el, k === was ? null : k); });
 document.addEventListener("pointercancel", e => { rub = null; release(e); }); document.addEventListener("scroll", () => { clearTimeout(hold); if (aim) leave(); }, true); document.documentElement.addEventListener("mouseleave", leave);
 document.addEventListener("contextmenu", e => { if (e.target.closest("input")) return; const i = target(e); e.preventDefault(); if (i != null && !dlg.open) { held = false; openCard(i); } });
 document.addEventListener("click", async e => {
   const q = s => e.target.closest(s); let b; if (held || Date.now() - halted < 700 && !q("#head")) { held = false; halted = 0; e.preventDefault(); return; }      // el toc que atura la presentació no fa res més
-  const r = rub; rub = null; if (r && r.moved || Date.now() - rubbed < 500) return;
+  const r = rub; rub = null; if (r && r.moved || q("#rows .fm")) return;
   // Barres de la foto, al PC: porten a la fitxa sencera, i amb el dit en surt el detall
   if (!small.matches && (b = q("#names .fm"))) { const k = which(b, e.clientX), i = target(e); if (kind !== "mouse") return hover(b, k); leave(); return i != null ? openCard(i, of(b)[k].d) : 0; }
   if (e.target === dlg) return dlg.close(); if (q("[data-close]")) return q("#dlg") ? dlg.close() : closePick();
@@ -667,6 +667,7 @@ document.addEventListener("click", async e => {
   // A la foto: al mòbil, el primer toc hi porta la càmera i el segon el canvia; al PC la càmera ja hi és
   if (q("#stage")) { const n = q("#names .who"), x = n ? team[[...$("names").children].indexOf(n)] : hit(e.clientX); if (x && small.matches && !pick && here !== x.col) return centre(x.col, true); if (x && x.i != null) return openPick(x.i); }
 });
+[$("stage"), dlg].forEach(el => el.addEventListener("click", () => {}));      // sense un oient propi, l'iPhone no envia el clic quan es toca la foto o fora d'una finestra
 document.addEventListener("input", e => { if (e.target.id === "find") { term = e.target.value; list(); } });
 document.addEventListener("keydown", e => { if (dlg.open || !$("hello").hidden || e.target.tagName === "INPUT") return; if (e.key === "ArrowLeft") go(cur - 1); if (e.key === "ArrowRight") go(cur + 1); if (e.key === "Escape" && pick) closePick(); });
 // El selector d'hores es toca o s'arrossega
