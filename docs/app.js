@@ -6,7 +6,7 @@ const API = window.ARCADE_API || "https://arcade-alpha-eight.vercel.app/api/", V
 const ONE = { GK: "Porter", DEF: "Defensa", MID: "Mig", FWD: "Davanter", EX: "5è home" }, MANY = { GK: "Porters", DEF: "Defenses", MID: "Migs", FWD: "Davanters", EX: "5è home" }, ORDER = ["GK", "DEF", "MID", "FWD", "EX"];
 const $ = id => document.getElementById(id), app = $("app"), dlg = $("dlg"), sh = dlg.firstElementChild;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const pct = x => x > 0 && x < .01 ? "<1%" : x > .99 && x < 1 ? ">99%" : Math.round(x * 100) + "%", tone = x => x >= .75 ? "good" : "";
+const pct = x => x > 0 && x < .01 ? "<1%" : x > .99 && x < 1 ? ">99%" : Math.round(x * 100) + "%";
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), clip = (x, a, b) => Math.min(b, Math.max(a, x)), join = l => l.join(", ").replace(/, ([^,]*)$/, " i $1"), sum = l => l.reduce((a, b) => a + b, 0);
 const local = (t, o) => new Date(t).toLocaleString("ca-ES", o), hour = t => local(t, { hour: "2-digit", minute: "2-digit" }), ymd = t => local(t, { year: "numeric", month: "2-digit", day: "2-digit" });
 const near = t => ymd(t) === ymd(Date.now()) ? "avui" : ymd(t) === ymd(Date.now() + DAY) ? "demà" : "", wd = t => local(t, { weekday: "short" }), dayShort = t => near(t) || `${wd(t)} ${local(t, { day: "numeric" })}`;
@@ -608,7 +608,7 @@ function hit(x) {
   if (!small.matches) return team.find(z => z.col === colAt(x)); const big = !pick && team.find(z => z.col === here), f = big && figs.get(big.s)?.getBoundingClientRect(); if (f && Math.abs(x - f.left - f.width / 2) < f.width * .3) return big;
   const r = $("stage").getBoundingClientRect(), u = (x - r.left) / r.width, c = !pick && here < 0 && team.find(z => z.cap); return c && Math.abs(u - .5) < Math.min(.16, .17 * r.height / r.width) ? c : team[clip(Math.floor(u * 5), 0, 4)];
 }
-let hold = 0, held = false, sx = 0, sy = 0, drag = 0, kind = "mouse", rub = null;      // kind: ratolí o dit; rub: la línia de forma que es recorre amb el dit
+let hold = 0, held = false, sx = 0, sy = 0, drag = 0, kind = "mouse", rub = null, rubbed = 0;      // kind: ratolí o dit; rub: les barres que es recorren amb el dit
 const slide = (el, k) => el.classList.contains("big") ? bout(k) : unfold(el, k);
 document.addEventListener("pointerdown", e => {
   if (e.button) return; kind = e.pointerType; const f = e.target.closest("#rows .fm,.fm.big"); rub = f && { el: f, was: f.sel ?? null, moved: false }; if (kind !== "mouse" && !tip.hidden) leave();
@@ -622,12 +622,14 @@ document.addEventListener("pointermove", e => {
   if (drag === 1 && Math.abs(dx) > 9) { drag = 2; $("stage").classList.add("drag"); } if (drag === 2) { $("stage").style.setProperty("--dx", dx * .6 + "px"); smoke.shift(-dx / 900); }
 });
 const release = e => { clearTimeout(hold); if (drag === 2) { const dx = e.clientX - sx; $("stage").classList.remove("drag"); $("stage").style.setProperty("--dx", "0px"); smoke.shift(0); held = true; if (e.type === "pointerup" && Math.abs(dx) > 44) go(cur + (dx < 0 ? 1 : -1)); } drag = 0; };
-document.addEventListener("pointerup", release); document.addEventListener("pointercancel", e => { rub = null; release(e); }); document.addEventListener("scroll", () => { clearTimeout(hold); if (aim) leave(); }, true); document.documentElement.addEventListener("mouseleave", leave);
+// Un toc a una barra d'una fitxa n'obre o en tanca el detall. Es mira en aixecar el dit perquè a l'iPhone un clic sobre un dibuix no sempre arriba
+document.addEventListener("pointerup", e => { release(e); if (!rub || rub.el.classList.contains("big")) return; const { el, was, moved } = rub, k = which(el, e.clientX); rub = null; rubbed = Date.now(); if (!moved && !held) unfold(el, k === was ? null : k); });
+document.addEventListener("pointercancel", e => { rub = null; release(e); }); document.addEventListener("scroll", () => { clearTimeout(hold); if (aim) leave(); }, true); document.documentElement.addEventListener("mouseleave", leave);
 document.addEventListener("contextmenu", e => { if (e.target.closest("input")) return; const i = target(e); e.preventDefault(); if (i != null && !dlg.open) { held = false; openCard(i); } });
 document.addEventListener("click", async e => {
   const q = s => e.target.closest(s); let b; if (held || Date.now() - halted < 700 && !q("#head")) { held = false; halted = 0; e.preventDefault(); return; }      // el toc que atura la presentació no fa res més
-  // Barres: a les fitxes obren i tanquen el detall del partit; a la foto del PC porten a la fitxa sencera, i amb el dit en surt el detall
-  const r = rub; rub = null; if (b = q("#rows .fm")) { const k = which(b, e.clientX), was = r && r.el === b ? r.was : b.sel ?? null; return r && r.moved ? 0 : unfold(b, k === was ? null : k); } if (r && r.moved) return;
+  const r = rub; rub = null; if (r && r.moved || Date.now() - rubbed < 500) return;
+  // Barres de la foto, al PC: porten a la fitxa sencera, i amb el dit en surt el detall
   if (!small.matches && (b = q("#names .fm"))) { const k = which(b, e.clientX), i = target(e); if (kind !== "mouse") return hover(b, k); leave(); return i != null ? openCard(i, of(b)[k].d) : 0; }
   if (e.target === dlg) return dlg.close(); if (q("[data-close]")) return q("#dlg") ? dlg.close() : closePick();
   if (q("#menu")) return openMenu(); if (q("#home") || q("[data-home]")) { if (dlg.open) dlg.close(); return hello(); } if (q("[data-help]")) return openHelp(); if (q("[data-about]")) return openAbout();

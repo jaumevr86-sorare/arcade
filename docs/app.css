@@ -23,7 +23,7 @@ p{margin:0 0 10px}h1,h2,h3{font:italic 800 24px/1.1 var(--num);margin:0}
 /* ---------- Notes dels últims partits: una barra per partit, amb els set colors de Sorare ---------- */
 /* --v: la nota; --c: el color del seu tram; --p: separació; --w: gruix; --h: alçada d'un 100; --t: lloc per al número */
 .n0{--c:#8d8d9b}.n1{--c:#ff5a5a}.n2{--c:#ff7e34}.n3{--c:#f0ce1d}.n4{--c:#b6ff1a}.n5{--c:#25ed36}.n6{--c:#00f3eb}.n7{--c:#e6f3fd}b[class^=n]{color:var(--c)}
-.fm{--p:28px;--w:5px;--h:44px;--t:21px;flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:var(--p);width:max-content;font:600 14px/18px Kanit;touch-action:pan-y}.fm>*{transition:opacity .22s}
+.fm{--p:28px;--w:5px;--h:44px;--t:21px;flex:none;cursor:pointer;display:grid;grid-auto-flow:column;grid-auto-columns:var(--p);width:max-content;font:600 14px/18px Kanit;touch-action:pan-y}.fm>*{transition:opacity .22s}
 .fm i{--l:calc(var(--h)*max(var(--v),13)/100);position:relative;display:block;height:calc(var(--h) + var(--t));font-style:normal}
 .fm i::before{content:"";position:absolute;left:50%;bottom:0;width:var(--w);height:var(--l);border-radius:99px;transform:translateX(-50%);background:linear-gradient(var(--c),color-mix(in srgb,var(--c) 34%,#0000));transition:width .22s var(--ease),box-shadow .22s}
 .fm b{position:absolute;left:-6px;right:-6px;bottom:calc(var(--l) + 3px);font-weight:600;text-align:center;color:var(--c);transition:translate .22s var(--ease)}
