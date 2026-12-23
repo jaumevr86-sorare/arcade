@@ -99,7 +99,7 @@ dialog.menu-sheet{border-radius:30px 0 0 30px}
 [data-e="2"] #rows{order:0;position:relative;z-index:3;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 26px 0}[data-e="2"] #rows::-webkit-scrollbar{display:none}[data-e="2"] #stage{order:-1}[data-e="2"] #tiles,[data-e="2"] #sum,[data-e="2"] #view,[data-e="2"] #coach,[data-e="2"] #foot{order:1}
 [data-e="2"] .line{flex:0 0 calc(100vw - 52px);scroll-snap-align:center;grid-template-columns:minmax(0,1fr) 96px;border:0;border-radius:30px;padding:16px 20px 18px;background:linear-gradient(150deg,color-mix(in srgb,var(--g) 34%,#14141c),#101017 65%);box-shadow:inset 0 0 0 1px #ffffff1c,inset 0 1px 0 #ffffff3b}[data-e="2"] .line .im{display:none}[data-e="2"] .line .nm{font-size:25px;line-height:31px}[data-e="2"] .line .pt{font-size:40px}
 [data-e="2"] .line .fm{--p:27px;--w:5px;--h:52px}[data-e="2"] .last{margin-top:4px;gap:12px}[data-e="2"] .dt{min-height:73px;font-size:13px;line-height:18px}[data-e="2"] .do{grid-column:1/-1;display:flex;gap:10px;margin-top:16px}[data-e="2"] .do .btn{flex:1}
-[data-e="2"] .edit #rows{display:none}
+[data-e="2"] .edit #rows{display:none}[data-e="2"] #sum{border-top:0;padding-top:0}
 }
 @media(min-width:900px){
 [data-e="2"] #app{max-width:none}[data-e="2"] #stage,[data-e="2"] .edit #stage{grid-column:1/-1;--side:430px;--low:236px;--cap:min(100cqh - var(--low) - var(--top) + 14px,(100cqw - var(--side))*.86);--pan:3cqw}[data-e="2"] #app::before{display:none}
