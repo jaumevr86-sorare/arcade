@@ -330,7 +330,7 @@ function unfold(el, k) { const d = el.parentNode.querySelector(".dt"), id = el.d
 let scene = 0, played = false;
 const byOrder = () => [...team].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot)), again = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 function fresh() {
-  if (STYLE === 2 && phone()) centre(false); if (still) return; const me = ++scene, st = $("stage"), long = !played; played = true; focus_(null); st.classList.remove("play"); if (!long) { again($("names"), "neo"); again($("rows"), "neo"); again(st, "quick"); smoke.flash(1.1); return; }
+  if (STYLE === 2 && phone()) centre(false); if (still) return; const me = ++scene, st = $("stage"), long = !played; played = true; focus_(null); st.classList.remove("play", "dark", "tour"); if (!long) { again($("names"), "neo"); again($("rows"), "neo"); again(st, "quick"); smoke.flash(1.1); return; }
   st.classList.add("dark"); $("names").classList.remove("neo"); $("rows").classList.remove("neo"); const odds = $("odds").querySelector("b"), pics = [...$("cast").querySelectorAll(".fig:not(.gone) img")];
   Promise.race([Promise.allSettled(pics.map(i => i.decode())), wait(2500)]).then(async () => {
     if (me !== scene) return; st.classList.remove("dark"); st.classList.add("play"); smoke.flash(1.5); if (STYLE === 2) { await parade(me); if (me !== scene) return; }
