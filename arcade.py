@@ -235,11 +235,12 @@ def lived(d, games):
 
 def scores(d, pos, now):
     """Els últims 5 partits d'un jugador, amb el club o la selecció, del més recent al més antic. El que encara es juga no hi surt. Dues llistes:
-    les notes, [nota, titular] o 0 si no va jugar; i què hi va fer: [id del partit, minuts (sense, si no hi estava convocat), acció, quantes, acció, quantes…], amb l'acció com a posició dins d'ACTS."""
+    les notes, [nota, titular] o 0 si no va jugar, amb un decimal tallat, sense arrodonir, perquè el color de cada nota surt del tram on cau de debò; i què hi va fer: [id del partit, minuts (sense, si no hi estava convocat), acció, quantes, acció, quantes…], amb l'acció com a posició dins d'ACTS."""
     l = [s for s in d.get("gameStats") or [] if s and s.get("anyGame") and now - ts(s["anyGame"]["date"]) > dt.timedelta(hours=2)][:5]
     if any(s["minsPlayed"] and not s.get("playerGameScore") for s in l): return [], []
+    cut = lambda x: int(x) if x == int(x) else int(x * 10 + 1e-6) / 10
     did = lambda s: [x for k, a in enumerate(ACTS) if s.get(a) and (a != "cleanSheet60" or pos in ("GK", "DEF")) for x in (k, s[a])] if s["minsPlayed"] else []
-    return ([[round(s["playerGameScore"]["score"]), int(bool(s["gameStarted"]))] if s["minsPlayed"] else 0 for s in l],
+    return ([[cut(s["playerGameScore"]["score"]), int(bool(s["gameStarted"]))] if s["minsPlayed"] else 0 for s in l],
             [[s["anyGame"]["id"].split(":")[-1], *([] if s["minsPlayed"] is None else [s["minsPlayed"]]), *did(s)] for s in l])
 
 def matches(players):

@@ -18,10 +18,11 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 
 ## Com es fa servir
 
-- **Els quatre botons de baix** són les quatre alineacions. També pots lliscar amb el dit d'una a l'altra.
+- **Els quatre botons de baix** són les quatre alineacions, amb la probabilitat de passar de cadascuna. També pots lliscar amb el dit sobre la foto.
+- **Les fitxes de sota la foto** es passen amb el dit, i la càmera va al jugador de cadascuna. La primera és la de tot l'equip: els punts esperats, el nivell i què has de fer ara. Al PC la càmera va al jugador que assenyales amb el ratolí.
 - **El selector d'hores** diu fins quan es miren partits: 24 h, 48 h… fins a una setmana. Una mateixa alineació pot barrejar jugadors de tots els partits que hi entren. Toca la línia de sota per treure o afegir partits un a un.
-- **Sota cada jugador** hi ha la seva nota de Sorare en els últims cinc partits, la més recent a la dreta: verda de 60 amunt, vermella per sota de 40, amb vora si va sortir de suplent i un guió si no va jugar.
-- **Toca un jugador** per veure els que poden ocupar el seu lloc, de més a menys punts esperats: passa a primer pla sense moure's de lloc. **Mantén-lo premut** per obrir-ne la fitxa.
+- **Les barres de cada jugador** són les seves notes de Sorare en els últims cinc partits, la més recent a la dreta i amb els mateixos set colors que hi fa servir. Buida vol dir que va sortir de suplent, i un guió, que no va jugar. **Toca'n una**, o arrossega-hi el dit, i en surt el rival, el resultat, els minuts, els gols i les assistències. Al PC n'hi ha prou de passar-hi el ratolí; si hi cliques, s'obre la fitxa.
+- **Per canviar un jugador**, prem «Canvia'l» a la seva fitxa o torna a tocar-lo a la foto. Surten els que poden ocupar el seu lloc, de més a menys punts esperats, i ell passa a primer pla sense moure's de lloc. **Mantén-lo premut** per obrir-ne la fitxa completa.
 - **Toca el nivell** per canviar-lo i dir quantes vides et queden.
 - **El logo** torna a l'inici. **El menú** de dalt a la dreta porta al nivell i les vides, a l'historial, al compte i a l'ajuda.
 - **Marca les alineacions que enviïs** amb «Ja l'he enviat». Si algú no surt a l'onze, l'app avisa i proposa el canvi. L'enviament es fa a Sorare: l'app no hi pot escriure.
