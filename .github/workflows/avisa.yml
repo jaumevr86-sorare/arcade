@@ -1,0 +1,22 @@
+# Avisos al mòbil: quan poden sortir onzes, demana cada minut al servidor que els miri (eines/avisa.py). Si no hi ha cap partit a prop, acaba de seguida.
+name: Avisa
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "11,41 8-21 * * *"        # hores UTC. Si ja n'hi ha un en marxa, el següent s'espera i el rellevarà
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avisa
+  cancel-in-progress: false
+
+jobs:
+  avisa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 eines/avisa.py 330
