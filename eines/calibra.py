@@ -80,22 +80,23 @@ def starter(r): return r["starts"] and r["score"] > 0 and r["xg"] and r["n"] >= 
 
 def points(rows):
     """Què pesa cada cosa en la nota d'un titular: el nivell dels últims 40 partits, la forma dels últims 5 i els gols que s'esperen de cada equip."""
-    few = collections.defaultdict(list); [few[r["pos"]].append(r["score"]) for r in rows if r["mins"] and r["a"][0] < 10]; prior = {p: round(float(np.mean(few[p])), 2) for p in POS}        # qui té pocs partits, com la resta de poc habituals
-    ok = [r for r in rows if starter(r)]; Z = np.array([parts(r, prior) for r in ok]); k = np.array([POS.index(r["pos"]) for r in ok]); y = np.array([r["score"] for r in ok]); P = np.eye(4)[k]
+    by = lambda sel, val: {p: round(float(np.mean([val(r) for r in rows if r["pos"] == p and sel(r)])), 2) for p in POS}
+    c = dict(prior=by(lambda r: r["mins"] and r["a"][0] < 10, lambda r: r["score"]), mid=dict.fromkeys(POS, 0)); c["mid"] = by(starter, lambda r: parts(r, c)[0])      # prior: qui té pocs partits s'acosta a la nota dels poc habituals; mid: el nivell normal d'un titular
+    ok = [r for r in rows if starter(r)]; Z = np.array([parts(r, c) for r in ok]); k = np.array([POS.index(r["pos"]) for r in ok]); y = np.array([r["score"] for r in ok]); P = np.eye(4)[k]
     X = np.column_stack([P, *(P * Z[:, [j]] for j in (0, 2, 3)), Z[:, 1]]); w = np.linalg.solve(X.T @ X + np.eye(X.shape[1]), X.T @ y); per = lambda j, sign=1, n=2: {p: round(max(0.0, sign * float(w[4 * j + i])), n) for i, p in enumerate(POS)}
-    return prior, dict(base=per(0), level=per(1, 1, 3), form=round(max(0.0, float(w[16])), 3), att=per(2), dfn=per(3, -1))
+    return dict(**c, base=per(0), level=per(1, 1, 3), form=round(max(0.0, float(w[16])), 3), att=per(2), dfn=per(3, -1))
 
-def parts(r, prior):
-    n40, a40, n5, a5 = r["a"]; p = prior[r["pos"]]; level = (n40 * a40 + A.SHRINK * p) / (n40 + A.SHRINK); own, opp = r["xg"] or (A.BASE_XG, A.BASE_XG)
-    return level - p, (a5 - level) * n5 / 5 if n5 else 0.0, own - A.BASE_XG, opp - A.BASE_XG
+def parts(r, c):
+    n40, a40, n5, a5 = r["a"]; p = r["pos"]; level = (n40 * a40 + A.SHRINK * c["prior"][p]) / (n40 + A.SHRINK); own, opp = r["xg"] or (A.BASE_XG, A.BASE_XG)
+    return level - c["mid"][p], (a5 - level) * n5 / 5 if n5 else 0.0, own - A.BASE_XG, opp - A.BASE_XG
 
-def expected(r, prior, c):
+def expected(r, c):
     """Punts esperats si és titular: el mateix càlcul que expected() a docs/engine.js."""
-    lv, form, own, opp = parts(r, prior); p = r["pos"]; return min(95.0, max(5.0, c["base"][p] + c["level"][p] * lv + c["form"] * form + c["att"][p] * own - c["dfn"][p] * opp))
+    lv, form, own, opp = parts(r, c); p = r["pos"]; return min(95.0, max(5.0, c["base"][p] + c["level"][p] * lv + c["form"] * form + c["att"][p] * own - c["dfn"][p] * opp))
 
-def spread(rows, prior, c):
+def spread(rows, c):
     """Com es reparteixen les notes al voltant del que s'espera: no és igual per a un davanter de 45 que per a un de 65."""
-    ok = [r for r in rows if starter(r)]; mu = np.array([expected(r, prior, c) for r in ok]); y = np.array([r["score"] for r in ok]); pos = np.array([r["pos"] for r in ok]); at, dev = {}, {}
+    ok = [r for r in rows if starter(r)]; mu = np.array([expected(r, c) for r in ok]); y = np.array([r["score"] for r in ok]); pos = np.array([r["pos"] for r in ok]); at, dev = {}, {}
     for p in POS:
         k = pos == p; edge = np.quantile(mu[k], STEPS[p]); edge[-1] += 1; at[p], dev[p] = [], []
         for a, b in zip(edge, edge[1:]): z = k & (mu >= a) & (mu < b); at[p].append(round(float(mu[z].mean()), 1)); dev[p].append([round(float(x), 1) for x in np.quantile(y[z] - mu[z], QS)])
@@ -118,12 +119,12 @@ def main():
             for a, b in folds(T[D == 0]): te = (T >= a) & (T < b); Q[te & k] = prob(X[te & k], logit(X[~te & k], Y[~te & k]))
             print(f"  {name}, partit {d + 1}: error {loss(Q[k], Y[k]):.4f}, diu {Q[k].mean():.3f} i és {Y[k].mean():.3f}; quan diu més del 80%, {Q[k & (Q > .8)].mean():.3f} i {Y[k & (Q > .8)].mean():.3f}")
     rows = scores(games); ok = [r for r in rows if starter(r)]; mu, y, pos = [], np.array([r["score"] for r in ok]), np.array([r["pos"] for r in ok])
-    for a, b in folds([r["t"] for r in ok]): prior, c = points([r for r in rows if not a <= r["t"] < b]); mu += [expected(r, prior, c) for r in ok if a <= r["t"] < b]
+    for a, b in folds([r["t"] for r in ok]): c = points([r for r in rows if not a <= r["t"] < b]); mu += [expected(r, c) for r in ok if a <= r["t"] < b]
     mu = np.array(mu); print(f"  punts de {len(ok)} titulars: error {np.abs(y - mu).mean():.2f}, explica el {1 - ((y - mu) ** 2).mean() / y.var():.1%} del que canvia d'un dia a l'altre")
     for p in POS: k = pos == p; top = k & (mu >= np.quantile(mu[k], .95)); print(f"    {p}: espera {mu[k].mean():.1f} i fa {y[k].mean():.1f}; els 5 de cada 100 millors, {mu[top].mean():.1f} i {y[top].mean():.1f}")
-    prior, c = points(rows); weights = lambda Y: [[round(float(x), 3) for x in logit(X[D == d], Y[D == d])] for d in range(AHEAD)]
-    cal.update(prior=prior, start=weights(S), play=weights(P), xi={**c, **spread(rows, prior, c)}, bench=bench(rows))
+    c = points(rows); weights = lambda Y: [[round(float(x), 3) for x in logit(X[D == d], Y[D == d])] for d in range(AHEAD)]
+    cal.update(start=weights(S), play=weights(P), xi={**c, **spread(rows, c)}, bench=bench(rows))
     with open(sys.argv[3], "w", encoding="utf-8") as f: json.dump(cal, f, indent=1)
-    print("prior", prior, "\ntitular", c, "\nbanqueta, mitjana", {p: round(float(np.mean(v)), 1) for p, v in cal["bench"].items()})
+    print("titular", c, "\nbanqueta, mitjana", {p: round(float(np.mean(v)), 1) for p, v in cal["bench"].items()})
 
 if __name__ == "__main__": main()

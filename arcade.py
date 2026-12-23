@@ -220,13 +220,13 @@ def load_cards(path, set_slug, user="", since=""):
 # ---------- Dades per a l'app ----------
 LIGHT = """displayName squaredPictureUrl anyPositions l40: averageScore(type: LAST_FORTY_SO5_AVERAGE_SCORE) l5: averageScore(type: LAST_FIVE_SO5_AVERAGE_SCORE)
   lastFortySo5Appearances lastFiveSo5Appearances"""
-PICTURES, CRESTS = "https://assets.sorare.com/playerpicture/", "https://assets.sorare.com/team/"
+PICTURES = "https://assets.sorare.com/playerpicture/"
 # Accions decisives d'un partit: el nom que tenen a l'API i el de la pàgina, que és el que fa servir Sorare al desglossament de punts
 ACTS = dict(goals="goals", goalAssist="goal_assist", cleanSheet60="clean_sheet_60", penaltySave="penalty_save", assistPenaltyWon="assist_penalty_won", clearanceOffLine="clearance_off_line",
             lastManTackle="last_man_tackle", redCard="red_card", ownGoals="own_goals", penaltyConceded="penalty_conceded", errorLeadToGoal="error_lead_to_goal")
 DETAIL = f"""activeInjuries {{ status expectedEndDate }} activeSuspensions {{ competition {{ displayName }} }}
   gameStats(last: 10) {{ ... on PlayerGameStats {{ minsPlayed gameStarted {" ".join(ACTS) + " anyTeam { slug }" if KEY else ""} anyGame {{ id date }} playerGameScore {{ score }} }} }}"""
-SIDE = "{ ... on Club { slug shortName name code pictureUrl } ... on NationalTeam { slug shortName country { code } } }"
+SIDE = "{ ... on Club { slug shortName name } ... on NationalTeam { slug shortName country { code } } }"
 
 def lived(d, games):
     """Els últims partits del club tal com els va viure un jugador: (minuts, o None si no hi estava convocat; titular; europeu). games: només els que ja tenen estadístiques."""
@@ -243,15 +243,14 @@ def scores(d, pos, now):
             [[s["anyGame"]["id"].split(":")[-1], *([] if s["minsPlayed"] is None else [s["minsPlayed"]]), *did(s)] for s in l], [(s.get("anyTeam") or {}).get("slug") for s in l])
 
 def matches(players):
-    """Els partits que surten al camp e dels jugadors, [data, casa, fora, gols de casa, gols de fora], i els clubs que hi juguen, {nom: [codi de tres lletres, escut]}; de les seleccions, el nom és el codi del país.
-    A cada jugador hi deixa la posició del partit en comptes de l'id i, a h, un 1 per cada partit a casa i un 0 per cada un a fora."""
+    """Els partits que surten al camp e dels jugadors, [data, casa, fora, gols de casa, gols de fora]; de les seleccions, el codi del país.
+    A cada jugador hi deixa la posició del partit en comptes de l'id i, a h, un 1 per cada partit a casa i un 0 per cada un a fora: així se sap qui era el rival."""
     ids = sorted({x[0] for p in players for x in p.get("e", [])}); found = games_by_id(ids, f"date homeGoals awayGoals homeTeam {SIDE} awayTeam {SIDE}", 60 if KEY else 20)
     name = lambda t: ((t or {}).get("country") or {}).get("code") or (t or {}).get("shortName") or (t or {}).get("name") or "?"
     left = sorted((i for i in ids if i in found), key=lambda i: (found[i]["date"], i), reverse=True); at = {i: k for k, i in enumerate(left)}
     for p in players:
         if "e" in p: p["h"] = "".join(str(int(x[0] in found and (found[x[0]]["homeTeam"] or {}).get("slug") == t)) for x, t in zip(p["e"], p["h"])); p["e"] = [[at.get(x[0], -1), *x[1:]] for x in p["e"]]
-    clubs = {name(t): [t["code"], (t["pictureUrl"] or "").replace(CRESTS, "")] for i in left for t in (found[i]["homeTeam"], found[i]["awayTeam"]) if t and t.get("code")}
-    return [[g["date"], name(g["homeTeam"]), name(g["awayTeam"]), g["homeGoals"], g["awayGoals"]] for g in (found[i] for i in left)], clubs
+    return [[g["date"], name(g["homeTeam"]), name(g["awayTeam"]), g["homeGoals"], g["awayGoals"]] for g in (found[i] for i in left)]
 
 def person(p, club, d, h, coming, cal, now):
     """Fitxa curta d'un jugador. a: partits i mitjana dels últims 40 i dels últims 5; j: probabilitat de sortir de titular i de jugar a cada partit que ve;
@@ -298,7 +297,7 @@ def build(now, cal_path="calibration.json"):
             d = detail.get(p["slug"], {}); q = person(p, club, d, lived(d, past), coming, cal, now)
             if q and q["s"] not in seen: seen.add(q["s"]); out["players"].append(q)
     if KEY:
-        try: (out["past"], out["rivals"]), out["acts"], out["crests"] = matches(out["players"]), list(ACTS.values()), CRESTS
+        try: out["past"], out["acts"] = matches(out["players"]), list(ACTS.values())
         except ApiError as e:                                      # només és el detall de les notes: sense això, l'app funciona igual
             print(f"Sense el detall dels últims partits ({e})", file=sys.stderr)
             for p in out["players"]: p.pop("e", None); p.pop("h", None)
