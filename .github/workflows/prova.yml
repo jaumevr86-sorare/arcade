@@ -1,5 +1,5 @@
-# Temporal: baixa amb la clau el desglossament de punts. Aquesta branca s'esborra després.
-name: Prova titulars
+# Temporal: comprova la pàgina publicada amb el motor de Safari. Aquesta branca s'esborra després.
+name: Prova iPhone
 on:
   push:
     branches: [prova-titulars]
@@ -8,14 +8,12 @@ permissions:
 jobs:
   prova:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Desglossament
-        env:
-          SORARE_KEY: ${{ secrets.SORARE_KEY }}
-        run: time python3 eines/detall.py
-      - name: Desa-ho a la branca
+      - run: npm init -y > /dev/null && npm i playwright --no-audit --no-fund && npx playwright install --with-deps webkit
+      - run: QUI=$(cat usuari.txt) node eines/iphone.mjs
+      - if: always()
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f resultat; git commit -q -m "Resultat de la prova"; git push
