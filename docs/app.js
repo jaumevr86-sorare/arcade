@@ -28,8 +28,8 @@ let D, MY, LIVE = {}, SQ, E, P = [], AT = new Map(), SEL = [], R = null, T4 = []
 const state = { user: "", target: 0, lives: LIVES, hours: 24, skip: [], extra: [], out: {}, plans: {}, live: [] }, save = () => store.set("arcade5", state);
 
 // ---------- Noms i colors ----------
-const BRIEF = { "Athletic Club": "Athletic", "Atlético Madrid": "Atlético", "Celta de Vigo": "Celta", "Deportivo Alavés": "Alavés", "Deportivo La Coruña": "Deportivo", "Racing Santander": "Racing", "Rayo Vallecano": "Rayo", "Real Betis": "Betis", "Real Sociedad": "R. Sociedad",
-  "Brighton & Hove Albion": "Brighton", "Crystal Palace": "C. Palace", "Manchester City": "Man. City", "Manchester United": "Man. United", "Newcastle United": "Newcastle", "Nottingham Forest": "Forest", "Tottenham Hotspur": "Tottenham",
+const BRIEF = { "Athletic Club": "Athletic", "Atlético Madrid": "Atlético", "Celta de Vigo": "Celta", "Deportivo Alavés": "Alavés", "Deportivo La Coruña": "Deportivo", "Racing Santander": "Racing", "Rayo Vallecano": "Rayo", "Real Betis": "Betis", "Real Madrid": "R. Madrid", "Real Sociedad": "R. Sociedad",
+  "Brighton & Hove Albion": "Brighton", "Crystal Palace": "C. Palace", "Manchester City": "Man. City", "Manchester United": "Man. Utd", "Newcastle United": "Newcastle", "Nottingham Forest": "Forest", "Tottenham Hotspur": "Tottenham",
   "Bayer Leverkusen": "Leverkusen", "Bayern München": "Bayern", "Borussia Dortmund": "Dortmund", "Borussia M'gladbach": "M'gladbach", "Eintracht Frankfurt": "Eintracht", "Hamburger SV": "Hamburg", "Werder Bremen": "Werder", "Olympique Lyonnais": "Lyon", "Olympique Marseille": "Marseille", "Angers SCO": "Angers" };
 const brief = n => BRIEF[n] || String(n || "").replace(/^AFC | (City|Town|United)$/g, "");
 const NICK = { "Alisson Becker": "Alisson", "Gabriel Magalhães": "Gabriel", "Gabriel Jesus": "Gabriel Jesus", "Igor Jesus": "Igor Jesus", "João Pedro": "João Pedro" };
@@ -89,10 +89,10 @@ k+=(c*.7+.3)*g*(.18+.5*d)*(.9+b*.7);gl_FragColor=vec4(k,1.);}`;
   if (u && !still) requestAnimationFrame(loop);
   return { color(c) { to = rgb(c); burst = 1; if (!u) { cv.style.background = `${fum(c)} center/cover`; if (!fumImg.naturalWidth) fumImg.addEventListener("load", () => this.color(c), { once: true }); } else if (still) requestAnimationFrame(draw); }, shift(x) { side = x; }, redraw() { if (u && still) requestAnimationFrame(draw); } };
 })();
-// Els noms llargs es fan més petits fins que hi caben sencers
+// Els noms llargs es fan més petits per cabre-hi sencers, però mai tant que no es llegeixin: si encara no hi caben, es tallen amb punts suspensius
 function fit(root) {
   const l = [...root.querySelectorAll(".who>*:not(.pt)")]; l.forEach(x => x.style.removeProperty("--k"));
-  l.map(x => x.clientWidth && x.scrollWidth > x.clientWidth ? x.clientWidth / x.scrollWidth * .98 : 0).forEach((k, i) => k && l[i].style.setProperty("--k", k.toFixed(3)));
+  l.map(x => x.clientWidth && x.scrollWidth > x.clientWidth ? Math.max(x.matches(".nm") ? .75 : .89, x.clientWidth / x.scrollWidth * .98) : 0).forEach((k, i) => k && l[i].style.setProperty("--k", k.toFixed(3)));
 }
 function count(el, to, f) {                 // els números corren fins al valor nou
   const from = el.v ?? to; el.v = to; if (still || from === to || document.hidden) { el.textContent = f(to); return; }
@@ -204,8 +204,8 @@ function checkSent() {
 const inFor = ms => { const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} d ${h % 24} h` : h ? `${h} h ${m % 60} min` : `${m} min`; }, firstOf = t => Math.min(...t.i.map(i => P[i].t));
 function head() {
   const plan = planOf(), done = t => (plan[t.k] || {}).sent && t.i.every(i => sure(P[i]) || P[i].t - firstOf(t) > D.params.window * MIN), l = T4.filter(z => z.t && !done(z.t)).map(z => firstOf(z.t)), first = l.length ? Math.min(...l) : 0, xi = first - D.params.xi_min * MIN, now = Date.now(), soon = first && now >= xi, live = inPlay();
-  const [a, b, c] = first ? soon ? ["Tanca d'aquí a", inFor(first - now), at(first)] : ["Onzes d'aquí a", inFor(xi - now), `${near(xi) === "avui" ? "" : dayShort(xi) + " "}${at(xi)}`] : live.length ? ["En joc fins", at(Math.max(...live.map(x => x.until))), ""] : ["", "", ""];
-  $("clock").innerHTML = `<small>${a}</small><b>${b}</b><em>${c}</em>`; $("clock").classList.toggle("hot", !!soon); $("clock").setAttribute("aria-label", `${a} ${b}, ${c}. Toca per veure els partits`);
+  const [a, b, c] = first ? soon ? ["per tancar", inFor(first - now), at(first)] : ["per als onzes", inFor(xi - now), `${near(xi) === "avui" ? "" : dayShort(xi) + " "}${at(xi)}`] : live.length ? ["fi dels partits", at(Math.max(...live.map(x => x.until))), ""] : ["", "", ""];
+  $("clock").innerHTML = `<b>${b}</b><small>${a}</small><em>${c}</em>`; $("clock").classList.toggle("hot", !!soon); $("clock").setAttribute("aria-label", `${first ? "Falten " : ""}${b} ${a}${c ? ", " + c : ""}. Toca per veure els partits`);
   $("life").innerHTML = Array.from({ length: LIVES }, (_, i) => i < state.lives ? HEART.replace("<svg", '<svg class="y"') : HEART).join(""); $("life").setAttribute("aria-label", `${state.lives} ${state.lives > 1 ? "vides" : "vida"}. Toca per canviar-les`); $("mine").textContent = MY ? MY.name : "";
 }
 function render(way = 0) {
@@ -261,13 +261,11 @@ function tiles() {
     return `<button class="tile ${k === cur ? "on" : ""}" style="--g:${glow(c.club)}" data-go="${k}" aria-pressed="${k === cur}" aria-label="Alineació ${k + 1}, capità ${esc(c.n)}${v.live ? "" : `, ${pct(v.t.p)} de passar`}${say}">${pic(c)}<span class="n">${k + 1}</span><span class="q">${v.live ? "En joc" : pct(v.t.p)}</span>${tag}</button>`;
   }).join(""); load($("tiles"));
 }
-const LO = 100, HI = 600, onBar = v => clip((v - LO) / (HI - LO) * 100, 0, 100);
 function summary() {
   const v = view(), el = $("sum").firstElementChild; $("others").hidden = !v || !!v.live; if (!v) { el.innerHTML = ""; return; }
   if (v.live) { el.innerHTML = `<p><b>${Math.round(sum(Object.values(v.live.who).map(x => x.pt || 0)))}</b> punts esperats</p>`; return; }
-  const s = E.totals(v.t).sort(), a = Math.round(s[HALF * .1]), b = Math.round(s[HALF * .9]);
-  if (!el.querySelector(".scale")) el.innerHTML = `<p><b></b> punts esperats</p><div class="scale"><i></i><u></u></div>`;
-  count(el.querySelector("b"), expect(v.t), x => Math.round(x)); el.querySelector(".scale").title = `8 de cada 10 vegades fa entre ${a} i ${b} punts`; const [i, u] = el.querySelector(".scale").children; i.style.left = onBar(a) + "%"; i.style.width = onBar(b) - onBar(a) + "%"; u.style.left = onBar(state.target) + "%";
+  if (!el.querySelector("b")) el.innerHTML = `<p><b></b> punts esperats</p>`;
+  count(el.querySelector("b"), expect(v.t), x => Math.round(x));
 }
 // La frase que diu què has de fer ara
 function coach() {
@@ -349,7 +347,7 @@ function openCard(i) {
   const raw = Float32Array.from(E.sim(i).raw).sort(), good = Math.round(raw[Math.floor(raw.length * .9)] * w);
   open(`<div class="face"><div class="fum" style="background-image:${fum(glow(p.club))}"></div>${pic(p, 665)}<div class="ttl"><h2>${esc(p.n)}</h2><p><b>${esc(p.team)}</b><br>${ONE[p.p]}<span id="age"></span><br>${p.h ? "A casa contra" : "Fora contra"} ${esc(brief(p.opp))}<br>${cap1(when(p.t))}</p></div></div>
     <div class="k3"><div><b class="${x && x.cap ? "" : ""}">${p.off ? 0 : Math.round(points(i, w))}</b>punts esperats${x && x.cap ? `, ${Math.round(x.pt)} de capità` : ""}</div><div><b>${p.off ? "–" : good}</b>en un bon partit</div><div><b class="${sure(p) ? "good" : p.off ? "bad" : ""}">${sure(p) ? "Sí" : p.off ? "No" : pct(p.pp)}</b>${sure(p) ? "surt a l'onze" : p.off ? esc(p.off) : "de jugar"}</div></div>
-    ${can ? `<button class="btn go" style="width:100%;min-height:52px" data-put="${i}"><span>Posa'l a l'alineació</span></button>` : ""}
+    ${can ? `<button class="btn on" style="width:100%;min-height:52px" data-put="${i}"><span>Posa'l a l'alineació</span></button>` : ""}
     <p class="mut" style="margin:12px 0 0">Tens ${p.b.length > 1 ? `${p.b.length} unitats` : "1 unitat"}${p.b.some(b => b) ? ` (${p.b.slice(0, 6).map(b => b ? `+${b}%` : "sense boost").join(", ")}${p.b.length > 6 ? "…" : ""})` : ""}.${p.av && !p.off ? ` <span class="bad">${esc(p.av)}.</span>` : ""}</p>
     <h3>D'on surten els punts</h3>${why(p, w)}<div id="more"><h3>Últims partits</h3><div class="skel"></div></div>`, "card-sheet");
   dlg.dataset.i = i; const s = p.s; (cardsRead[s] ||= call("fitxa", { j: s }).catch(e => { delete cardsRead[s]; throw e; })).then(c => { if (dlg.open && +dlg.dataset.i === i && $("more")) history(p, c); }).catch(() => { if ($("more") && +dlg.dataset.i === i) $("more").innerHTML = `<h3>Últims partits</h3><p class="mut">Ara no es poden llegir. Mitjana: ${dec(q.a[3])} en els últims ${q.a[2]} i ${dec(q.a[1])} en els últims ${q.a[0]}.</p>`; });
@@ -381,8 +379,7 @@ function openLevel() {
 }
 const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button id="me">Compte i cartes</button><button data-help>Com funciona</button></nav>${BY}`, "menu-sheet");
 const HELP = [["Les quatre alineacions", "Són els quatre botons de baix. També pots passar d'una a l'altra lliscant el dit sobre els jugadors."], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "Toca'l i tria'n un altre: surten de més a menys punts esperats, amb la probabilitat de passar que tindries. Mantén-lo premut per veure'n la fitxa."],
-  ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, la forma, els minuts, el rival, les quotes i qui juga contra qui: un davanter contra el teu porter resta. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."],
-  ["La barra dels punts", "És on cau l'alineació 8 de cada 10 vegades. La ratlla blanca és el teu nivell."]];
+  ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, la forma, els minuts, el rival, les quotes i qui juga contra qui: un davanter contra el teu porter resta. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."]];
 const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}${BY}`, "help-sheet");
 const ABOUT = [["Autoria", `Creada i desenvolupada per Jaumevr86. © ${YEARS}, tots els drets reservats.`], ["Sorare", "És una app independent: Sorare no l'ha feta ni hi té cap relació. Les dades i les fotos dels jugadors venen de Sorare i són dels seus propietaris."],
   ["Les teves dades", "No et demana contrasenya ni correu. Llegeix les cartes de l'usuari que escrius, que a Sorare són públiques. El nivell, les vides i les alineacions que marques es queden en aquest aparell."], ["Els càlculs", "Les probabilitats són estimacions fetes amb partits ja jugats. No asseguren cap resultat."]];
@@ -398,11 +395,11 @@ function openMe() {
 function hello(step = "user", msg = "") {
   const el = $("hello"); el.hidden = false; app.hidden = true; $("none").hidden = true; const bg = '<div class="fum"></div><div class="crew" aria-hidden="true"></div>', g = "#ff2d3f"; el.style.setProperty("--g", g);
   if (step === "user") {
-    el.innerHTML = `${bg}<form><h1>Arcade</h1><p>Les quatre millors alineacions amb les teves cartes de Sorare, amb la probabilitat de passar de nivell.</p><input id="user" aria-label="El teu usuari de Sorare" placeholder="El teu usuari de Sorare" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="${esc(state.user)}"><button class="btn go"><span>Entra</span></button><p class="err" role="alert">${esc(msg)}</p></form><footer class="foot">${foot()}</footer>`;
+    el.innerHTML = `${bg}<form><h1>Arcade</h1><p>Les quatre millors alineacions amb les teves cartes de Sorare, amb la probabilitat de passar de nivell.</p><input id="user" aria-label="El teu usuari de Sorare" placeholder="El teu usuari de Sorare" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" value="${esc(state.user)}"><button class="btn on"><span>Entra</span></button><p class="err" role="alert">${esc(msg)}</p></form><footer class="foot">${foot()}</footer>`;
     el.querySelector("form").onsubmit = e => { e.preventDefault(); const u = $("user").value.trim().replace(/^@/, ""); if (u && MY && SQ && u.toLowerCase() === MY.u) { el.hidden = true; app.hidden = false; refreshCards().catch(() => {}); return render(1); } if (u) enter(u); };
   }
   if (step === "read") el.innerHTML = `${bg}<div class="box"><h2>Llegint les cartes de ${esc(msg)}</h2><div class="prog"><i></i></div><p id="read" aria-live="polite">Connectant amb Sorare</p></div>`;
-  if (step === "level") el.innerHTML = `${bg}<div class="box"><h2>A quin nivell ets?</h2><div class="lv">${LEVELS.map(T => `<button data-lv="${T}" class="${T === (state.target || LEVELS[0]) ? "on" : ""}"><b>${T}</b><span>punts</span></button>`).join("")}</div><h2>Quantes vides et queden?</h2>${lifeRow()}<button class="btn go" data-start style="margin-top:14px"><span>Som-hi</span></button></div>`;
+  if (step === "level") el.innerHTML = `${bg}<div class="box"><h2>A quin nivell ets?</h2><div class="lv">${LEVELS.map(T => `<button data-lv="${T}" class="${T === (state.target || LEVELS[0]) ? "on" : ""}"><b>${T}</b><span>punts</span></button>`).join("")}</div><h2>Quantes vides et queden?</h2>${lifeRow()}<button class="btn on" data-start style="margin-top:14px"><span>Som-hi</span></button></div>`;
   const f = el.querySelector(".fum"), paint = () => f.style.backgroundImage = fum(g); if (fumImg.naturalWidth) paint(); else fumImg.addEventListener("load", paint, { once: true });
   data.then(() => { const c = el.querySelector(".crew"), l = D.players.filter(p => p.a[0] >= 20 && p.f).sort((a, b) => b.a[1] + b.a[3] / 4 - a.a[1] - a.a[3] / 4), one = l.filter((p, i) => l.findIndex(q => q.c === p.c) === i).slice(0, 5); if (c) c.innerHTML = [3, 1, 0, 2, 4].map((k, col) => one[k] ? `<div class="fig in" data-c="${col}" style="--c:${col}"><img alt="" referrerpolicy="no-referrer" data-f="${esc(one[k].f)}" data-w="665"></div>` : "").join(""); c.querySelectorAll("img").forEach(i => i.addEventListener("load", () => requestAnimationFrame(() => i.parentNode.classList.remove("in")))); load(c); }).catch(() => {});
 }
