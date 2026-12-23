@@ -48,7 +48,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 | `comprova.js` | Prova les alineacions amb les dades noves abans de publicar-les |
 | `calibration.json` | Pesos i dispersió del model, calculats amb 2.894 partits reals |
 | `collection.csv`, `usuari.txt` | Les cartes i l'usuari públic de Sorare |
-| `eines/` | Programes per tornar a calibrar: `partits.py` baixa els partits, `calibra.py` mesura qui surt de titular i quants punts fa, i `parelles.py` com van juntes les notes d'un partit. `prova.py` i `prova.js` comproven el model amb jornades passades, i `vides.py` en treu què se sol passar de cada nivell segons els partits que hi ha |
+| `eines/` | Programes per tornar a calibrar: `partits.py` baixa els partits, `calibra.py` mesura qui surt de titular i quants punts fa, i `parelles.py` com van juntes les notes d'un partit. `prova.py` i `prova.js` comproven el model amb jornades passades, i `vides.py` en treu quant s'ha de corregir el percentatge de cada nivell i què se'n sol passar segons els partits que hi ha |
 | `.github/workflows/update.yml` | L'horari i els passos de l'actualització |
 
 ## Com tria

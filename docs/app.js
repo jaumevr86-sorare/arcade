@@ -185,7 +185,7 @@ const columns = l => {
   // Mentre en canvies un, tothom es queda on era i el nou ocupa el lloc del que treus
   const free = [0, 1, 2, 3, 4].filter(c => !l.some(x => pick.at[x.s] === c)); l.forEach(x => x.col = pick.at[x.s] ?? free.shift()); pick.at = Object.fromEntries(l.map(x => [x.s, x.col])); return [...l].sort((a, b) => a.col - b.col);
 };
-function score(t) { let hit = 0; for (const x of E.totals(t)) if (x >= state.target) hit++; return { p: hit / HALF }; }
+function score(t) { let hit = 0; for (const x of E.totals(t)) if (x >= state.target) hit++; return { p: E.real(hit / HALF, state.target) }; }
 function bestCap(i, w) { return i.map(cap => [cap, score({ i, w, cap }).p]).sort((a, b) => b[1] - a[1] || points(b[0]) - points(a[0]))[0][0]; }
 const taken = (s, k) => R.list.filter(t => t.k !== k && t.i.some(i => P[i].s === s)).length + (busy(state.target).get(s) || 0);      // unitats que ja fan servir les altres alineacions
 function pin(x, p) {                        // si no queden unitats, deixa d'estar fixat a les altres alineacions no enviades

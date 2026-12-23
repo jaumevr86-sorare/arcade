@@ -190,9 +190,12 @@ function engine(data) {
     // Probabilitats, amb la meitat dels partits simulats que no s'ha fet servir per triar. all[k]: que en passi almenys una de les k + 1 primeres, tal com estan;
     // then[k]: el mateix, comptant amb els canvis que faries en tancar-les
     const all = [], then = [], some = [0, 1].map(() => new Uint8Array(HALF)), any = [0, 0], count = (v, k) => { let hit = 0, sum = 0; for (let j = 0; j < HALF; j++) { sum += v[j]; if (v[j] >= T) { hit++; if (!some[k][j]) { some[k][j] = 1; any[k]++; } } } return [hit / HALF, sum / HALF]; };
-    for (const t of list) { [t.p, t.e] = count(totals(t), 0); count(totals(t.plan, HALF, true), 1); delete t.plan; all.push(any[0] / HALF); then.push(any[1] / HALF); }
+    for (const t of list) { [t.p, t.e] = count(totals(t), 0); t.p = real(t.p, T); count(totals(t.plan, HALF, true), 1); delete t.plan; all.push(real(any[0] / HALF, T)); then.push(real(any[1] / HALF, T)); }
     return { list, all, then };
   }
+
+  // Els partits simulats es queden una mica curts a 360 i es passen als dos nivells més alts: params.level hi posa la diferència amb el que ha passat en jornades de veritat
+  function real(p, T) { return p > 0 && p < 1 ? 1 / (1 + (1 - p) / p * Math.exp(-((params.level || {})[T] || 0))) : p; }
 
   // Suma de l'alineació, tal com està, en cada partit simulat. from: la meitat que es fa servir; per defecte, la que no serveix per triar. swaps: amb els canvis que faries en tancar-la
   function totals(t, from = HALF, swaps = false) {
@@ -206,7 +209,7 @@ function engine(data) {
     const pair = t.i.filter(i => players[i].p === two).sort((a, b) => (b === t.cap) - (a === t.cap) || mean(b) - mean(a));
     return out.set(pair[1], "EX");
   }
-  return { sim, mean, plan, totals, slots, weight, pool };
+  return { sim, mean, plan, totals, real, slots, weight, pool };
 }
 return { engine, squad, expected, POS, LEVELS, HALF };
 });
