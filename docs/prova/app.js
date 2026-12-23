@@ -589,7 +589,7 @@ async function tick() {
 
 // ---------- Tocs ----------
 const target = e => { const b = e.target.closest("[data-p]"); if (b) return b.dataset.p === "" ? null : +b.dataset.p; if (!e.target.closest("#stage") || e.target.closest("#level") || !team.length) return null; return hit(e.clientX); };
-function hit(x) { const r = $("stage").getBoundingClientRect(), u = (x - r.left) / r.width, c = !pick && team.find(z => z.cap); if (c && Math.abs(u - .5) < Math.min(.16, .17 * r.height / r.width)) return c.i ?? null; const k = team[clip(Math.floor(u * 5), 0, 4)]; return k ? k.i ?? null : null; }
+function hit(x) { if (STYLE === 2 && !phone()) { const k = team[colAt(x)]; return k ? k.i ?? null : null; } const r = $("stage").getBoundingClientRect(), u = (x - r.left) / r.width, c = !pick && team.find(z => z.cap); if (c && Math.abs(u - .5) < Math.min(.16, .17 * r.height / r.width)) return c.i ?? null; const k = team[clip(Math.floor(u * 5), 0, 4)]; return k ? k.i ?? null : null; }
 let hold = 0, held = false, sx = 0, sy = 0, drag = 0, kind = "mouse", rub = null;      // kind: ratolí o dit; rub: la línia de forma que es recorre amb el dit
 const slide = (el, k) => el.classList.contains("big") ? bout(k) : unfold(el, k);
 document.addEventListener("pointerdown", e => {
