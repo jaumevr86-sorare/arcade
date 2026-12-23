@@ -44,17 +44,18 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 | `api/` | El servidor, a Vercel: cartes de cada usuari, onzes al moment i fitxes dels jugadors |
 | `arcade.py` | Baixa de Sorare els partits, els onzes i les mitjanes dels jugadors |
 | `comprova.js` | Prova les alineacions amb les dades noves abans de publicar-les |
-| `calibration.json` | Pesos i dispersió del model, calculats amb partits reals |
+| `calibration.json` | Pesos i dispersió del model, calculats amb 2.894 partits reals |
 | `collection.csv`, `usuari.txt` | Les cartes i l'usuari públic de Sorare |
-| `eines/` | Programes per tornar a calibrar (`calibra.py`, i `partits.py` + `parelles.py` per a com van juntes les notes d'un partit) i per comprovar el model amb jornades passades (`prova.py` i `prova.js`) |
+| `eines/` | Programes per tornar a calibrar: `partits.py` baixa els partits, `calibra.py` mesura qui surt de titular i quants punts fa, i `parelles.py` com van juntes les notes d'un partit. `prova.py` i `prova.js` comproven el model amb jornades passades |
 | `.github/workflows/update.yml` | L'horari i els passos de l'actualització |
 
 ## Com tria
 
-1. Punts esperats de cada jugador: mitjana dels últims 40 partits i dels últims 5, minuts que sol jugar, i rival segons les quotes del partit.
-2. Probabilitat de jugar: la que dona Sorare, lesions i sancions. Quan surt l'onze oficial, només queden els titulars.
+1. Punts esperats de cada jugador si és titular: mitjana dels últims 40 partits, forma dels últims 5 i rival segons les quotes del partit.
+2. Probabilitat de ser titular: què ha fet als últims vuit partits del seu club, minuts, dies de descans, competicions europees, lesions i sancions. Quan surt l'onze oficial, només queden els titulars.
 3. Simula 6.000 vegades cada partit. Amb la meitat tria les alineacions que passen més sovint i amb l'altra meitat, que no ha vist, calcula les probabilitats.
-4. Fins a quatre alineacions alhora. Dins d'una mateixa alineació no repeteix mai cap jugador; en alineacions diferents, tantes vegades com unitats tinguis.
+4. Una alineació es tanca amb el primer partit, i llavors només se saben els onzes d'aquella hora. Els jugadors de partits posteriors hi entren amb el risc de no ser titulars.
+5. Fins a quatre alineacions alhora. Dins d'una mateixa alineació no repeteix mai cap jugador; en alineacions diferents, tantes vegades com unitats tinguis.
 
 Les fotos són les oficials de Sorare i es carreguen dels seus servidors. Aquest projecte no té cap relació amb Sorare.
 

@@ -156,7 +156,7 @@ const inPlay = () => state.live.filter(x => x.until > Date.now()), left = () => 
 // Fins al nivell 400 val la pena gastar totes les vides alhora. A 440 i 480 és millor enviar només la primera i guardar-les, tret que ja no quedin més partits
 const toSend = ids => state.target >= D.params.save_from && !isLast(ids) ? Math.min(1, left()) : left();
 const chance = ids => { const r = ids.length && answer(ids, state.target); return r ? upTo(r, toSend(ids) || 1) : null; };
-const sure = p => !!p.xi, points = (i, w = E.weight(i, 0)) => P[i].off ? 0 : (P[i].xi ? P[i].mx : P[i].mu * P[i].pp) * w;
+const sure = p => !!p.xi, points = (i, w = E.weight(i, 0)) => P[i].off ? 0 : E.mean(i) * w;
 const view = () => T4[cur] || null, mineAt = k => { const l = state.plans[state.target] ||= []; while (l.length <= k) l.push(null); return l[k] ||= { pins: {}, hand: {}, cap: null }; };
 // Els cinc d'una alineació amb el lloc de cadascú i la columna on surt: el capità, sempre al mig
 function five(t) {
@@ -233,7 +233,7 @@ function openWhen() {
   const l = openSlots(), on = new Set(SEL), html = `<h2>Quins partits?</h2><p class="sub">Toca una hora per treure-la o afegir-la. Toca el dia per fer-ho amb totes.</p><div class="dies">${[...new Set(l.map(s => s.day))].map(d => { const x = l.filter(s => s.day === d), t = begins(x[0]); return `<button data-flip="${esc(x.map(s => s.id).join(" "))}">${cap1(near(t) || wd(t))}<b>${local(t, { day: "numeric" })}</b></button><p>${x.map(s => `<button data-flip="${esc(s.id)}" class="${on.has(s.id) ? "on" : ""}" aria-pressed="${on.has(s.id)}">${hour(begins(s))}<small>${openGames(s).length}</small></button>`).join("")}</p>`; }).join("")}</div>`;
   if (dlg.open && sh.classList.contains("when-sheet")) { const y = dlg.scrollTop; open(html, "when-sheet"); dlg.scrollTop = y; } else open(html, "when-sheet");
 }
-const status = (x, mixed, days) => { const h = (days ? dayShort(x.t) + " " : "") + hour(x.t); return x.live ? ["", h] : sure(x) ? ["good", mixed ? "✓ " + h : "Titular"] : x.off ? ["bad", cap1(x.off)] : x.av ? ["bad", "Dubte"] : x.pp < .7 ? ["bad", `Juga ${pct(x.pp)}`] : ["", h]; };
+const status = (x, mixed, days) => { const h = (days ? dayShort(x.t) + " " : "") + hour(x.t); return x.live ? ["", h] : sure(x) ? ["good", mixed ? "✓ " + h : "Titular"] : x.off ? ["bad", cap1(x.off)] : x.av ? ["bad", "Dubte"] : x.ps < .7 ? ["bad", `Titular ${pct(x.ps)}`] : ["", h]; };
 const figs = new Map();
 function cast(team, way) {
   const want = new Set(team.map(x => x.s)); figs.forEach((el, s) => { if (want.has(s)) return; figs.delete(s); el.style.setProperty("--way", way || 1); el.classList.add("gone"); setTimeout(() => el.remove(), 330); });
@@ -259,7 +259,7 @@ function stage(way) {
 // Al mòbil, una fila per jugador en l'ordre en què Sorare demana les posicions
 function rows() {
   $("rows").innerHTML = [...team].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot)).map(x => {
-    const [c, s] = x.live ? ["", ""] : sure(x) ? ["good", "titular"] : x.off ? ["bad", x.off] : x.av ? ["bad", "dubte"] : x.pp < .7 ? ["bad", `juga el ${pct(x.pp)}`] : ["", ""];
+    const [c, s] = x.live ? ["", ""] : sure(x) ? ["good", "titular"] : x.off ? ["bad", x.off] : x.av ? ["bad", "dubte"] : x.ps < .7 ? ["bad", `titular ${pct(x.ps)}`] : ["", ""];
     return `<button class="line ${x.cap ? "cap" : ""}" style="--g:${glow(x.club)}" data-p="${x.live ? "" : x.i}"><span class="im">${pic(x)}</span><span class="tx"><span class="k"><b class="${x.slot === "EX" ? "ex" : ""}">${ONE[x.slot]}</b>${x.cap ? "<i>Capità</i>" : ""}</span><span class="nm">${esc(short(x))}</span><span class="tm">${esc(brief(x.team))} <span>vs ${esc(brief(x.opp))}</span></span><span class="vs">${dayShort(x.t)} ${hour(x.t)}${s ? ` <b class="${c}">${esc(s)}</b>` : ""}</span></span><span class="pt">${Math.round(x.pt)}<small>${added(x)}</small></span></button>`;
   }).join(""); load($("rows"));
 }
@@ -343,20 +343,26 @@ const cardsRead = {};
 function open(html, cls = "") { sh.className = "sh " + cls; dlg.className = cls; sh.innerHTML = `<div class="xx"><button class="x" data-close aria-label="Tanca">✕</button></div>` + html; load(sh); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 // Per què té aquests punts esperats: el que hi posa cada cosa
 function why(p, w) {
-  const g = SQ.games[p.g], xg = p.h ? g.xg : [g.xg[1], g.xg[0]], q = p.q, [tot, x] = A.expected(D.params, p.p, q.a, xg, q.m, sure(p)), ONEP = { GK: "un porter", DEF: "una defensa", MID: "un mig", FWD: "un davanter" }[p.p], rows = [
-    [`El normal per a ${ONEP}`, "", x.base, 1], ["El seu nivell", q.a[0] ? `Mitjana de ${dec(q.a[1])} en ${q.a[0]} partits` : "Encara no té partits", x.level], ["Forma", q.a[2] ? `${dec(q.a[3])} de mitjana en ${q.a[2] > 1 ? `els últims ${q.a[2]} que ha jugat` : "l'últim que ha jugat"}` : "No ha jugat els últims partits", x.form],
-    ["Rival", `${esc(brief(p.team))} fa ${dec(xg[0])} gols esperats i ${esc(brief(p.opp))}, ${dec(xg[1])}${g.odds ? ", segons les quotes" : ""}`, x.rival], ["Minuts", q.m == null ? "Sense dades" : `En juga ${Math.round(q.m)} de mitjana`, x.mins]];
-  const share = sure(p) ? "És titular" : `Juga ${pct(p.pp)}`, e = p.off ? 0 : points(p.i, w);
-  return `<div class="why">${rows.map(([a, b, v, first]) => `<div><span>${a}${b ? `<small>${b}</small>` : ""}</span><b class="${first ? "" : v >= .5 ? "good" : v <= -.5 ? "bad" : "mut"}">${first ? dec(v, 0) : signed(v)}</b></div>`).join("")}<div class="tot"><span>Punts esperats<small>${share}${w > 1.0001 ? `, boost +${dec((w - 1) * 100, 0)}%` : ""}. Si juga, ${dec(tot, 0)} sense boost</small></span><b>${Math.round(e)}</b></div></div>`;
+  const g = SQ.games[p.g], xg = p.h ? g.xg : [g.xg[1], g.xg[0]], q = p.q, [tot, x] = A.expected(D.params, p.p, q.a, xg), ONEP = { GK: "un porter", DEF: "una defensa", MID: "un mig", FWD: "un davanter" }[p.p], rows = [
+    [`El normal per a ${ONEP} titular`, "", x.base, 1], ["El seu nivell", q.a[0] ? `Mitjana de ${dec(q.a[1])} en ${q.a[0]} partits` : "Encara no té partits", x.level], ["Forma", q.a[2] ? `${dec(q.a[3])} de mitjana en ${q.a[2] > 1 ? `els últims ${q.a[2]} que ha jugat` : "l'últim que ha jugat"}` : "No ha jugat els últims partits", x.form],
+    ["Rival", `${esc(brief(p.team))} fa ${dec(xg[0])} gols esperats i ${esc(brief(p.opp))}, ${dec(xg[1])}${g.odds ? ", segons les quotes" : ""}`, x.rival]];
+  const share = sure(p) ? "És titular" : `Titular ${pct(p.ps)}`, e = p.off ? 0 : points(p.i, w);
+  return `<div class="why">${rows.map(([a, b, v, first]) => `<div><span>${a}${b ? `<small>${b}</small>` : ""}</span><b class="${first ? "" : v >= .5 ? "good" : v <= -.5 ? "bad" : "mut"}">${first ? dec(v, 0) : signed(v)}</b></div>`).join("")}<div class="tot"><span>Punts esperats<small>${share}${w > 1.0001 ? `, boost +${dec((w - 1) * 100, 0)}%` : ""}. Si surt d'inici, ${dec(tot, 0)} sense boost</small></span><b>${Math.round(e)}</b></div></div>`;
+}
+// Per què sortirà o no de titular: què ha fet als últims partits del club i quants dies descansa
+const DID = { T: "titular", S: "suplent", B: "banqueta", N: "no convocat" };
+function starts(p) {
+  const l = p.q.l || "", n = l.split("T").length - 1, before = SQ.games.filter(g => [g.h[0], g.a[0]].includes(p.club) && new Date(g.t) < p.t).map(g => +new Date(g.t)), last_ = Math.max(0, ...before, +new Date(D.clubs[p.club][3] || 0)), rest = last_ ? Math.round((p.t - last_) / DAY) : 0; if (!l) return "";
+  return `<h3>Sortirà de titular?</h3><p class="mut">${sure(p) ? "Ja és a l'onze." : p.off ? `No: ${esc(p.off)}.` : `${pct(p.ps)} de ser-ho i ${pct(p.pp)} de jugar.`} Als últims ${l.length} partits del ${esc(brief(p.team))} ha estat titular ${n === 1 ? "1 cop" : `${n} cops`}.${rest ? ` L'equip hi arriba amb ${rest} ${rest > 1 ? "dies" : "dia"} de descans.` : ""}</p><div class="l5">${[...l].reverse().map(x => `<span class="${x}">${DID[x]}</span>`).join("")}</div>`;
 }
 function openCard(i) {
   const p = P[i], x = team.find(x => x.i === i), w = x ? x.w : E.weight(i, 0), q = p.q, now = view(), can = pick && now && now.t && !x && !p.off && ranked && ranked.some(c => c.p.i === i && !c.no);
   const raw = Float32Array.from(E.sim(i).raw).sort(), good = Math.round(raw[Math.floor(raw.length * .9)] * w);
   open(`<div class="face"><div class="fum" style="background-image:${fum(glow(p.club))}"></div>${pic(p, 665)}<div class="ttl"><h2>${esc(p.n)}</h2><p><b>${esc(p.team)}</b><br>${ONE[p.p]}<span id="age"></span><br>${p.h ? "A casa contra" : "Fora contra"} ${esc(brief(p.opp))}<br>${cap1(when(p.t))}</p></div></div>
-    <div class="k3"><div><b class="${x && x.cap ? "" : ""}">${p.off ? 0 : Math.round(points(i, w))}</b>punts esperats${x && x.cap ? `, ${Math.round(x.pt)} de capità` : ""}</div><div><b>${p.off ? "–" : good}</b>en un bon partit</div><div><b class="${sure(p) ? "good" : p.off ? "bad" : ""}">${sure(p) ? "Sí" : p.off ? "No" : pct(p.pp)}</b>${sure(p) ? "surt a l'onze" : p.off ? esc(p.off) : "de jugar"}</div></div>
+    <div class="k3"><div><b class="${x && x.cap ? "" : ""}">${p.off ? 0 : Math.round(points(i, w))}</b>punts esperats${x && x.cap ? `, ${Math.round(x.pt)} de capità` : ""}</div><div><b>${p.off ? "–" : good}</b>en un bon partit</div><div><b class="${sure(p) ? "good" : p.off ? "bad" : ""}">${sure(p) ? "Sí" : p.off ? "No" : pct(p.ps)}</b>${sure(p) ? "surt a l'onze" : p.off ? esc(p.off) : "de ser titular"}</div></div>
     ${can ? `<button class="btn on" style="width:100%;min-height:52px" data-put="${i}"><span>Posa'l a l'alineació</span></button>` : ""}
     <p class="mut" style="margin:12px 0 0">Tens ${p.b.length > 1 ? `${p.b.length} unitats` : "1 unitat"}${p.b.some(b => b) ? ` (${p.b.slice(0, 6).map(b => b ? `+${b}%` : "sense boost").join(", ")}${p.b.length > 6 ? "…" : ""})` : ""}.${p.av && !p.off ? ` <span class="bad">${esc(p.av)}.</span>` : ""}</p>
-    <h3>D'on surten els punts</h3>${why(p, w)}<div id="more"><h3>Últims partits</h3><div class="skel"></div></div>`, "card-sheet");
+    <h3>D'on surten els punts</h3>${why(p, w)}${starts(p)}<div id="more"><h3>Últims partits</h3><div class="skel"></div></div>`, "card-sheet");
   dlg.dataset.i = i; const s = p.s; (cardsRead[s] ||= call("fitxa", { j: s }).catch(e => { delete cardsRead[s]; throw e; })).then(c => { if (dlg.open && +dlg.dataset.i === i && $("more")) history(p, c); }).catch(() => { if ($("more") && +dlg.dataset.i === i) $("more").innerHTML = `<h3>Últims partits</h3><p class="mut">Ara no es poden llegir. Mitjana: ${dec(q.a[3])} en els últims ${q.a[2]} i ${dec(q.a[1])} en els últims ${q.a[0]}.</p>`; });
 }
 function history(p, c) {
@@ -386,7 +392,7 @@ function openLevel() {
 }
 const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button id="me">Compte i cartes</button><button data-help>Com funciona</button></nav>${BY}`, "menu-sheet");
 const HELP = [["Les quatre alineacions", "Són els quatre botons de sota la foto. També pots passar d'una a l'altra lliscant el dit sobre els jugadors."], ["Punts esperats", "Els que cada jugador hauria de fer de mitjana. El boost de la carta i el +50% del capità ja hi són sumats."], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "Toca'l i tria'n un altre: surten de més a menys punts esperats, amb la probabilitat de passar que tindries. Mantén-lo premut per veure'n la fitxa."],
-  ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, la forma, els minuts, el rival, les quotes i qui juga contra qui: un davanter contra el teu porter resta. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."]];
+  ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, si sortirà de titular (lesions, descans i últims partits), el rival segons les quotes i qui juga contra qui: un davanter contra el teu porter resta. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."]];
 const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}${BY}`, "help-sheet");
 const ABOUT = [["Autoria", `Creada i desenvolupada per Jaumevr86. © ${YEARS}, tots els drets reservats.`], ["Sorare", "És una app independent: Sorare no l'ha feta ni hi té cap relació. Les dades i les fotos dels jugadors venen de Sorare i són dels seus propietaris."],
   ["Les teves dades", "No et demana contrasenya ni correu. Llegeix les cartes de l'usuari que escrius, que a Sorare són públiques. El nivell, les vides i les alineacions que marques es queden en aquest aparell."], ["Els càlculs", "Les probabilitats són estimacions fetes amb partits ja jugats. No asseguren cap resultat."]];
@@ -443,7 +449,7 @@ function renew(v) {
   store.set("arcade5-versio", [newer, Date.now(), T4[cur] && T4[cur].t ? T4[cur].t.k : null]); const go = () => location.replace("./?v=" + newer); fetch("./", { cache: "reload" }).then(go, go);
 }
 async function getData(fresh) {
-  if (fresh) asked = Date.now(); const r = await fetch("data.json" + (fresh ? "?t=" + asked : ver), fresh ? { cache: "no-store" } : {}); if (!r.ok) throw Error("data " + r.status); const d = await r.json(); if (fresh) renew(d.app); if (d.v !== 5) throw Error("versió"); if (D && new Date(d.generated) <= new Date(D.generated)) return false; D = d; for (const k in LIVE) if (!d.games.some(g => g.id === k)) delete LIVE[k]; return true;
+  if (fresh) asked = Date.now(); const r = await fetch("data.json" + (fresh ? "?t=" + asked : ver), fresh ? { cache: "no-store" } : {}); if (!r.ok) throw Error("data " + r.status); const d = await r.json(); if (fresh) renew(d.app); if (d.v !== 5 || !d.params.xi) throw Error("versió"); if (D && new Date(d.generated) <= new Date(D.generated)) return false; D = d; for (const k in LIVE) if (!d.games.some(g => g.id === k)) delete LIVE[k]; return true;
 }
 // Onzes al moment: l'hora abans de cada partit es demanen al servidor cada mig minut
 async function lineups() {
