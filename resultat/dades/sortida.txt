@@ -1,22 +1,22 @@
 Divination: 20 partits en 4 dies
 519 jugadors de 20 equips, 640 amb detall; 0 onzes confirmats
 Des de l'última baixada: 10 cartes noves, 0 que ja no hi són
-Escrit sortida/data.json: 188 KB
+Escrit sortida/data.json: 245 KB
 Escrit sortida/u/jaumevr86.json: 67 KB
 
-real	0m7.925s
-user	0m0.340s
-sys	0m0.034s
+real	0m8.995s
+user	0m0.508s
+sys	0m0.039s
 resultat/dades:
-total 76
-drwxr-xr-x 2 runner runner  4096 Dec 23 08:33 .
-drwxr-xr-x 4 runner runner  4096 Dec 23 08:33 ..
--rw-r--r-- 1 runner runner 62159 Dec 23 08:33 data.json.gz
--rw-r--r-- 1 runner runner   272 Dec 23 08:33 sortida.txt
+total 92
+drwxr-xr-x 2 runner runner  4096 Dec 23 10:08 .
+drwxr-xr-x 4 runner runner  4096 Dec 23 10:08 ..
+-rw-r--r-- 1 runner runner 78063 Dec 23 10:08 data.json.gz
+-rw-r--r-- 1 runner runner   272 Dec 23 10:08 sortida.txt
 
 sortida:
-total 204
-drwxr-xr-x  3 runner runner   4096 Dec 23 08:33 .
-drwxr-xr-x 10 runner runner   4096 Dec 23 08:33 ..
--rw-r--r--  1 runner runner 192981 Dec 23 08:33 data.json
-drwxr-xr-x  2 runner runner   4096 Dec 23 08:33 u
+total 260
+drwxr-xr-x  3 runner runner   4096 Dec 23 10:08 .
+drwxr-xr-x 10 runner runner   4096 Dec 23 10:08 ..
+-rw-r--r--  1 runner runner 251081 Dec 23 10:08 data.json
+drwxr-xr-x  2 runner runner   4096 Dec 23 10:08 u
