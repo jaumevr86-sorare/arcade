@@ -345,9 +345,9 @@ function focus_(col) {
   const st = $("stage"), x = team.find(x => x.col === col); if (st.dataset.f === String(col ?? "")) return; st.dataset.f = col ?? ""; st.style.setProperty("--at", col ?? 2); st.classList.toggle("one", !!x); figs.forEach(el => el.classList.toggle("hot", !!x && +el.dataset.c === col)); $("names").querySelectorAll(".who").forEach((el, k) => el.classList.toggle("hot", !!x && k === col));
   if (x) { again($("big"), "in"); $("big").innerHTML = `<small>${x.cap ? "Capità" : ONE[x.slot]}</small><b>${esc(short(x))}</b>`; $("big").style.setProperty("--n", Math.max(6, short(x).length)); st.style.setProperty("--h", glow(x.club)); smoke.color(glow(x.club)); } else if (shown) smoke.color(shown);
 }
-// Cinema, al mòbil: les fitxes de sota es passen amb el dit i la càmera les segueix
-let sliding = 0; const centre = (smooth, col) => { const r = $("rows"), el = [...r.children].find(z => +z.dataset.col === (col ?? 2)) || r.children[0]; if (!el) return; sliding = Date.now() + (smooth ? 0 : 400); r.scrollTo({ left: el.offsetLeft - (r.clientWidth - el.offsetWidth) / 2, behavior: smooth && !still ? "smooth" : "auto" }); };
-$("rows").addEventListener("scroll", () => { if (STYLE !== 2 || !phone() || pick) return; const r = $("rows"), mid = r.scrollLeft + r.clientWidth / 2, el = [...r.children].reduce((a, z) => Math.abs(z.offsetLeft + z.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? z : a, r.children[0]); if (!el) return; $("names").querySelectorAll(".who").forEach((w, k) => w.classList.toggle("now", k === +el.dataset.col)); if (Date.now() > sliding) focus_(+el.dataset.col); }, { passive: true });
+// Cinema, al mòbil: les fitxes de sota es passen amb el dit i la càmera les segueix; a la del capità es veu tot l'equip. here: la fitxa que hi ha al mig
+let sliding = 0, here = 2; const stand = col => { here = col; $("names").querySelectorAll(".who").forEach((w, k) => w.classList.toggle("now", k === col)); focus_(col === 2 ? null : col); }; const centre = (smooth, col) => { const r = $("rows"), el = [...r.children].find(z => +z.dataset.col === (col ?? 2)) || r.children[0]; if (!el) return; if (!smooth) stand(+el.dataset.col); sliding = Date.now() + (smooth ? 0 : 400); r.scrollTo({ left: el.offsetLeft - (r.clientWidth - el.offsetWidth) / 2, behavior: smooth && !still ? "smooth" : "auto" }); };
+$("rows").addEventListener("scroll", () => { if (STYLE !== 2 || !phone() || pick) return; const r = $("rows"), mid = r.scrollLeft + r.clientWidth / 2, el = [...r.children].reduce((a, z) => Math.abs(z.offsetLeft + z.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? z : a, r.children[0]); if (el && Date.now() > sliding) stand(+el.dataset.col); }, { passive: true });
 // PC: la foto té fondària i segueix el ratolí; a Cromos, cada carta s'inclina cap on apuntes
 document.addEventListener("pointermove", e => {
   if (e.pointerType !== "mouse" || phone() || dlg.open) return; const st = $("stage"), w = e.target.closest("#names .who");
@@ -419,7 +419,7 @@ function openPick(i) {
   const v = view(); if (!v || v.live) return; const x = team.find(x => x.i === i) || team[0], was = pick; if (!was) back = scrollY; pick = { i: x.i, slot: x.slot, at: Object.fromEntries(team.map(x => [x.s, x.col])) }; filter = ""; term = ""; ranked = null;
   document.body.classList.add("edit"); scrollTo(0, 0); stage(0); picker(); if (!was) { const f = $("pick").querySelector("[data-close]"); f && f.focus({ preventScroll: true }); } setTimeout(() => { smoke.redraw(); fit($("names")); }, 60);
 }
-function closePick() { pick = null; document.body.classList.remove("edit"); stage(0); tiles(); summary(); coach(); scrollTo(0, back); setTimeout(() => fit($("names")), 60); }
+function closePick() { pick = null; document.body.classList.remove("edit"); stage(0); if (STYLE === 2 && phone()) centre(false, here); tiles(); summary(); coach(); scrollTo(0, back); setTimeout(() => fit($("names")), 60); }
 // Tots els teus jugadors que hi poden anar, de més a menys punts esperats
 function rivals() {
   const t = view().t, old = P[pick.i], allow = pick.slot === "EX" ? ["DEF", "MID", "FWD"] : [old.p], on = new Set(question(SEL, state.target).games), mine = new Set(t.i.filter(i => i !== pick.i).map(i => P[i].s)), used = busy(state.target), held = p => p.i !== pick.i && planOf().filter((x, k) => x && x.sent && k !== t.k && x.pins[p.s]).length + (used.get(p.s) || 0) >= p.b.length;
@@ -644,7 +644,7 @@ document.addEventListener("click", async e => {
   if (b = q("[data-bar]")) return bout(+b.dataset.bar);
   if (b = q("[data-swap]")) return swap(+b.dataset.swap); if (b = q("[data-info]")) return openCard(+b.dataset.p);
   if (q("[data-seeme]")) return openCard(+q(".line").dataset.p);
-  if (STYLE === 2 && phone() && !pick && !q("[data-swapme]") && (q("#stage") && !q("#level") || q(".line"))) { const i = target(e), x = team.find(z => z.i === i); if (!x) return; if ($("stage").dataset.f !== String(x.col)) { centre(true, x.col); return focus_(x.col); } if (q(".line")) return; }
+  if (STYLE === 2 && phone() && !pick && !q("[data-swapme]") && (q("#stage") && !q("#level") || q(".line"))) { const i = target(e), x = team.find(z => z.i === i); if (!x) return; if (here !== x.col) return centre(true, x.col); if (q(".line")) return; }
   if (q("#stage") && !q("#level") || q(".line")) { const i = target(e); if (i != null) return openPick(i); }
 });
 document.addEventListener("input", e => { if (e.target.id === "find") { term = e.target.value; list(); } });
@@ -658,7 +658,7 @@ document.addEventListener("keydown", e => { if (dlg.open || !$("hello").hidden |
 // PROVES: triar proposta i tornar a veure l'entrada
 const choose = n => { STYLE = n; ROOT_.dataset.e = n; store.set("arcade5-estil", n); window.history.replaceState(null, "", location.pathname + "#" + n); $("tria").querySelectorAll("[data-estil]").forEach(b => { b.classList.toggle("on", +b.dataset.estil === n); b.setAttribute("aria-pressed", +b.dataset.estil === n); }); };
 $("tria").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); if (b.dataset.estil) choose(+b.dataset.estil); if (dlg.open) dlg.close(); if (pick) closePick(); scrollTo(0, 0); figs.forEach(el => el.remove()); figs.clear(); shown = five_ = ""; played = false; $("stage").classList.remove("play", "quick", "tour", "one", "dark"); $("stage").dataset.f = ""; render(); smoke.redraw(); }); choose(STYLE);
-let wide = innerWidth; addEventListener("resize", () => { fit($("names")); smoke.redraw(); if (wide !== innerWidth) { wide = innerWidth; leave(); } }); document.fonts.addEventListener("loadingdone", () => fit($("names")));
+let wide = innerWidth; addEventListener("resize", () => { fit($("names")); smoke.redraw(); if (wide !== innerWidth) { wide = innerWidth; leave(); } if (STYLE === 2 && phone() && !pick) centre(false, here); }); document.fonts.addEventListener("loadingdone", () => fit($("names")));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (Date.now() - asked > MIN) asked = 0; tick(); refreshCards().catch(() => {}); } }); setInterval(tick, 3e4);
 
 // ---------- Inici ----------
