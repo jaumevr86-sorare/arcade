@@ -368,7 +368,7 @@ function stage(way) {
 }
 // Al mòbil, una fila per jugador en l'ordre en què Sorare demana les posicions
 function rows() {
-  $("rows").innerHTML = [...team].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot)).map(x => {
+  $("rows").innerHTML = [...team].sort((a, b) => STYLE === 2 ? a.col - b.col : ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot)).map(x => {
     const [c, s] = x.live ? begun(x) ? course(x) : ["", ""] : sure(x) ? ["good", "titular"] : x.off ? ["bad", x.off] : x.av ? ["bad", "dubte"] : x.ps < .7 ? ["bad", `titular ${pct(x.ps)}`] : ["", ""];
     return `<button class="line ${x.cap ? "cap" : ""}" data-col="${x.col}" style="--g:${glow(x.club)};--i:${ORDER.indexOf(x.slot)}" data-p="${x.live ? "" : x.i}"><span class="im">${pic(x)}</span><span class="tx"><span class="k"><b class="${x.slot === "EX" ? "ex" : ""}">${ONE[x.slot]}</b>${x.cap ? "<i>Capità</i>" : ""}</span><span class="nm">${esc(short(x))}</span><span class="tm">${esc(brief(x.team))} <span>vs ${esc(brief(x.opp))}</span></span><span class="vs">${x.live && begun(x) ? `<span class="${c}">${esc(s)}</span>` : `${dayShort(x.t)} ${hour(x.t)}${s ? ` <b class="${c}">${esc(s)}</b>` : ""}`}</span></span><span class="pt">${shows(x)}<small>${notes(x)}</small></span>${bouts(x).length ? `<span class="last"><span class="dt">${usual5(x)}</span>${recent(x)}</span>` : ""}${x.live ? "" : `<span class="do"><span class="btn" data-swapme>Canvia'l</span><span class="btn" data-seeme>Fitxa</span></span>`}</button>`;
   }).join(""); load($("rows")); $("rows").querySelectorAll(".fm").forEach(el => looked.has(el.dataset.fm) && unfold(el, looked.get(el.dataset.fm)));
