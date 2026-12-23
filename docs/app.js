@@ -412,7 +412,7 @@ document.addEventListener("pointermove", e => {
   if (still) return;
   st.style.setProperty("--mx", (e.clientX / innerWidth * 2 - 1).toFixed(3)); st.style.setProperty("--my", (e.clientY / innerHeight * 2 - 1).toFixed(3)); if (!pick) smoke.shift((e.clientX / innerWidth - .5) * .05);
 }, { passive: true });
-addEventListener("scroll", () => $("tiles").classList.toggle("stuck", scrollY > 42), { passive: true });      // enganxat a dalt, el selector porta fons
+addEventListener("scroll", () => $("tiles").classList.toggle("stuck", scrollY > 50), { passive: true });      // enganxat a dalt, el selector porta fons
 ["pointerdown", "wheel", "keydown"].forEach(k => document.addEventListener(k, skip, { passive: true, capture: true }));
 // Només es torna a pintar el que ha canviat: si no, cada mig minut les barres tornarien a créixer
 const put = (el, html) => { if (el.html === html) return false; el.innerHTML = el.html = html; load(el); return true; };

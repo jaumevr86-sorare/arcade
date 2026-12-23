@@ -40,7 +40,7 @@ p{margin:0 0 10px}h1,h2,h3{font:italic 800 24px/1.1 var(--num);margin:0}
 #tip em,.dt em{font-style:normal;color:var(--ok)}#tip .bad,.dt .bad{color:var(--warn)}
 
 /* ---------- Pantalla ---------- */
-#app{position:relative;display:flex;flex-direction:column;overflow-x:clip;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));--safe:env(safe-area-inset-top,0px);--bar:calc(var(--safe) + 43px);--sel:46px;--top:calc(var(--bar) + 29px)}
+#app{position:relative;display:flex;flex-direction:column;overflow-x:clip;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));--safe:env(safe-area-inset-top,0px);--bar:calc(var(--safe) + 51px);--sel:46px;--top:calc(var(--bar) + 29px)}
 #view{flex:none;padding:40px 20px 0}#view h2{font-size:18px;margin-bottom:12px}
 #hours{position:relative;display:flex;height:66px;margin-top:4px;touch-action:pan-y;cursor:pointer;transition:--f .4s var(--ease)}
 #hours::before{content:"";position:absolute;left:0;right:0;top:12px;height:8px;border-radius:9px;background:linear-gradient(90deg,#ff2d3f40,var(--hot)) 0 0/var(--f) 100% no-repeat,#ffffff1f}
@@ -59,7 +59,7 @@ p{margin:0 0 10px}h1,h2,h3{font:italic 800 24px/1.1 var(--num);margin:0}
 .fig.in{opacity:0;transform:translate3d(calc(var(--way,1)*46px),14px,0) scale(.96)}.fig.gone{opacity:0;transform:translate3d(calc(var(--way,1)*-46px),8px,0) scale(.96)}
 .drag .fig,.born .fig{transition:none}.born .fig.gone{display:none}
 /* La capçalera va per sobre del fum: el cap del capità la trenca */
-#head{position:absolute;z-index:8;left:0;right:0;top:0;height:var(--bar);padding:var(--safe) 18px 0;display:flex;align-items:center;gap:12px;pointer-events:none}#head>*{position:relative;pointer-events:auto;filter:drop-shadow(0 1px 4px #000)}#head>*::after{content:"";position:absolute;inset:-16px -6px}#head #home::after{left:-18px}#head #menu::after{right:-18px}
+#head{position:absolute;z-index:8;left:0;right:0;top:0;height:var(--bar);padding:calc(var(--safe) + 8px) 18px 0;display:flex;align-items:center;gap:12px;pointer-events:none}#head>*{position:relative;pointer-events:auto;filter:drop-shadow(0 1px 4px #000)}#head>*::after{content:"";position:absolute;inset:-16px -6px}#head #home::after{left:-18px}#head #menu::after{right:-18px}
 .mark{display:block;width:48px;height:31px}#clock{margin:0 auto 0 -3px;text-align:left;white-space:nowrap;text-shadow:0 1px 4px #000,0 0 10px #000}#clock small{display:block;font-size:12px;line-height:14px;color:#d0d0da}#clock b{display:block;font:italic 800 15px/16px var(--num)}#clock.hot b{color:#ff9d2e}#clock em{display:none;font-style:normal;color:#d0d0da}
 #life{display:flex;gap:3px;margin-right:6px}#life svg{width:13px;height:13px;fill:#ffffff5c}#life .y{fill:var(--hot)}#mine{display:none}
 #menu{width:24px;height:18px;display:flex;flex-direction:column;justify-content:space-between}#menu i{height:3px;border-radius:9px;background:#fff}
@@ -102,7 +102,7 @@ p{margin:0 0 10px}h1,h2,h3{font:italic 800 24px/1.1 var(--num);margin:0}
 /* Les quatre alineacions, a la segona línia de la capçalera: la que es mira diu el nom sencer i les altres, el número. La ratlla blanca llisca fins a la que es mira (--i); en joc, es va omplint fins als punts que calen (--v). En baixar, es queda enganxada a dalt */
 #tiles{position:sticky;z-index:9;flex:none;top:var(--safe);height:var(--sel);margin:var(--bar) 20px calc((var(--bar) + var(--sel))*-1);display:flex;transition:opacity .5s,translate .6s var(--ease);--w:128px;--n:calc((100% - var(--w))/3)}
 #tiles::before{content:"";position:absolute;left:calc(var(--i,0)*var(--n));bottom:-2px;width:var(--w);height:3px;border-radius:9px;background:#fff;transition:left .5s var(--spring)}
-#tiles::after{content:"";position:absolute;z-index:-1;inset:calc(var(--safe)*-1) -20px 0;background:#07070aeb;border-bottom:1px solid #ffffff24;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);opacity:0;transition:opacity .2s}#tiles.stuck::after{opacity:1}#app:has(:is(.tour,.dark)) #tiles{opacity:0;translate:0 -14px}#app:has(.dark) #tiles{transition:none}
+#tiles::after{content:"";position:absolute;z-index:-1;inset:calc(var(--safe)*-1) -20px 0;background:#07070aeb;border-bottom:1px solid #ffffff24;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);opacity:0;pointer-events:none;transition:opacity .2s}#tiles.stuck::after{opacity:1;pointer-events:auto}#app:has(:is(.tour,.dark)) #tiles{opacity:0;translate:0 -14px}#app:has(.dark) #tiles{transition:none}
 .tile{position:relative;width:var(--n);text-align:center;white-space:nowrap;font-size:16px;line-height:44px;color:#c6c6d2;transition:width .5s var(--spring),color .3s}.tile.on{width:var(--w);color:#fff}.tile .n{font-weight:600}.tile .q{display:none}
 .tile .w{display:inline-block;max-width:0;opacity:0;overflow:hidden;vertical-align:top;transition:max-width .5s var(--ease),opacity .25s}.tile.on .w{max-width:96px;opacity:1}
 .tile .tag{display:inline-block;width:14px;height:14px;margin-left:5px;vertical-align:1px;font:600 10px/14px Kanit;border-radius:50%;background:var(--ok);color:#04210d}.tile .tag.al{background:var(--warn);color:#2a0500}.tile.off{color:#8a8a99}
