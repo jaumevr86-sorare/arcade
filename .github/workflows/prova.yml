@@ -1,4 +1,4 @@
-# Temporal: baixa amb la clau tots els partits dels clubs de la col·lecció i torna a calibrar. Aquesta branca s'esborra després.
+# Temporal: baixa amb la clau el desglossament de punts. Aquesta branca s'esborra després.
 name: Prova titulars
 on:
   push:
@@ -8,20 +8,14 @@ permissions:
 jobs:
   prova:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - name: Partits, lesions i calibratge
+      - name: Desglossament
         env:
           SORARE_KEY: ${{ secrets.SORARE_KEY }}
-        run: |
-          pip install -q numpy scipy; mkdir -p resultat; gunzip -kf resultat/partits.json.gz resultat/lesions.json.gz
-          time python3 eines/partits.py resultat/partits.json 2025-08-01
-          cp calibration.json resultat/calibration.json
-          time python3 eines/calibra.py resultat/partits.json resultat/lesions.json resultat/calibration.json | grep -v '^lesions'
-          time python3 eines/parelles.py resultat/partits.json resultat/calibration.json
+        run: time python3 eines/detall.py
       - name: Desa-ho a la branca
         run: |
-          gzip -9f resultat/partits.json resultat/lesions.json; ls -la resultat
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f resultat; git commit -q -m "Resultat de la prova"; git push
