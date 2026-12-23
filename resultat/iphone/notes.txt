@@ -1,7 +1,7 @@
-primera alineació, segons: 1.096
+primera alineació, segons: 0.986
 frase: Envia les 4: 93% de passar. Es tanca ds. 26 a les 16:00, amb el primer partit.
 mides: {"ample":0,"alt":1576,"fotos":0,"kanit":true}
 candidats: 60
-segons en total: 36.504
+segons en total: 35.151
 en joc: Envia les 3: 87% de passar. Es tanca a les 16:00, amb el primer partit.
 final: Nivell 300 passat amb 378,2 punts! Ara vas pel 360, amb 4 vides.HistorialD'acord
