@@ -18,7 +18,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 
 ## Com es fa servir
 
-- **Els quatre botons de baix** són les quatre alineacions, amb la probabilitat de passar de cadascuna. També pots lliscar amb el dit sobre la foto.
+- **El selector de dalt** passa d'una alineació a l'altra. Al mòbil són quatre pestanyes sota la capçalera, que es queden a dalt quan baixes; al PC, una llista amb la probabilitat de passar de cadascuna. ✓ vol dir que ja l'has enviada, i !, que hi ha un canvi. També pots lliscar amb el dit sobre la foto.
 - **Les fitxes de sota la foto** es passen amb el dit, i la càmera va al jugador de cadascuna. La primera és la de tot l'equip: els punts esperats, el nivell i què has de fer ara. Al PC la càmera va al jugador que assenyales amb el ratolí.
 - **El selector d'hores** diu fins quan es miren partits: 24 h, 48 h… fins a una setmana. Una mateixa alineació pot barrejar jugadors de tots els partits que hi entren. Toca la línia de sota per treure o afegir partits un a un.
 - **Els últims deu partits de cada jugador** porten el rival, la nota de Sorare, amb els mateixos set colors que hi fa servir, i un dibuix per cada gol, assistència, jugada decisiva en defensa, porteria a zero, targeta vermella o errada. Una barra buida vol dir que va sortir de suplent, i un guió, que no va jugar. Al mòbil són a la fitxa del jugador, un per línia: **toca'n un** i en surt el resultat i els minuts. Al PC surten quan assenyales el jugador, i si cliques un partit s'obre la fitxa sencera. Què vol dir cada dibuix és a l'ajuda de l'app.
