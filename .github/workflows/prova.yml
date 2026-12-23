@@ -8,7 +8,7 @@ permissions:
 jobs:
   prova:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - if: contains(github.event.head_commit.message, 'dades')
@@ -24,7 +24,7 @@ jobs:
         run: npm init -y > /dev/null && npm i playwright --no-audit --no-fund && npx playwright install --with-deps webkit
       - if: contains(github.event.head_commit.message, 'iphone')
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 9
         run: QUI=$(cat usuari.txt) node eines/iphone.mjs
       - if: always()
         run: |

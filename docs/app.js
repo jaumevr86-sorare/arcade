@@ -87,7 +87,7 @@ k+=(c*.7+.3)*g*(.18+.5*d)*(.9+b*.7);gl_FragColor=vec4(k,1.);}`;
   }
   const loop = ms => { requestAnimationFrame(loop); if (document.hidden || app.hidden || dlg.open || scrollY > cv.clientHeight || ms - last < 32) return; last = ms; draw(ms); };
   if (u && !still) requestAnimationFrame(loop);
-  return { color(c) { to = rgb(c); burst = 1; if (!u) { cv.style.background = `${fum(c)} center/cover`; if (!fumImg.naturalWidth) fumImg.addEventListener("load", () => this.color(c), { once: true }); } else if (still) requestAnimationFrame(draw); }, shift(x) { side = x; }, flash(x = 2.4) { burst = x; }, redraw() { if (u && still) requestAnimationFrame(draw); } };
+  return { color(c) { to = rgb(c); burst = 1; if (!u) { cv.style.background = `${fum(c)} center/cover`; if (!fumImg.naturalWidth) fumImg.addEventListener("load", () => this.color(c), { once: true }); } else if (still) requestAnimationFrame(draw); }, shift(x) { side = x; }, flash(x = 2.4) { burst = x; }, snap() { col = to; }, redraw() { if (u && still) requestAnimationFrame(draw); } };
 })();
 // Els cinc noms de sota la foto van a la mateixa mida: la que fa cabre el més llarg. Si és tan llarg que no es llegirien, es talla amb punts suspensius
 function fit(root) {
@@ -279,7 +279,7 @@ function render(way = 0) {
   if (alarm && !pick) { state.target = +alarm[0]; focus = alarm[1]; alarm = null; touch(); } SEL = chosen().map(s => s.id);
   hours(); const r = answer(SEL, state.target); app.classList.toggle("wait", !r); if (r) R = r; pump(); if (!R) return;
   const n = left(); T4 = [...inPlay().map(x => ({ live: x })), ...R.list.slice(0, n).map(t => ({ t }))]; if (r && focus !== null) { const k = T4.findIndex(z => z.t && z.t.k === focus); if (k >= 0) cur = k; focus = null; } cur = clip(cur, 0, Math.max(0, T4.length - 1));
-  head(); stage(way); tiles(); summary(); coach(); footer(); if (pick) picker(); save();
+  head(); stage(way); tiles(); summary(); coach(); strips(); footer(); if (pick) picker(); save();
 }
 const nothing = () => !D.set ? "<h2>Ara no hi ha cap temporada d'Arcade en marxa</h2><p class=\"mut\">Quan Sorare n'obri una de nova, aquí sortiran els partits.</p>"
   : `<h2>No queden partits</h2><p class="mut">${+new Date(D.set.last) < Date.now() ? `La temporada ${esc(D.set.name)} ja no té més partits.` : "Els dels pròxims dies arribaran sols."}</p>`;
@@ -292,10 +292,10 @@ function hours() {
   $("when").innerHTML = `${n} ${n > 1 ? "partits" : "partit"}${span} <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>`; $("when").setAttribute("aria-label", `Partits que es fan servir: ${n}. Toca per triar-los`);
 }
 let later = 0;
-function look(h) { if (h === state.hours && !byHand()) return; Object.assign(state, { hours: h, skip: [], extra: [] }); hours(); clearTimeout(later); later = setTimeout(() => { cur = 0; touch(); render(1); }, 120); }
+function look(h) { if (h === state.hours && !byHand()) return; Object.assign(state, { hours: h, skip: [], extra: [] }); hours(); clearTimeout(later); later = setTimeout(() => { touch(); render(1); }, 120); }
 function flip(ids) {                        // treu o afegeix franges a mà
   const t = until(), on = ids.every(x => SEL.includes(x)), l = openSlots().filter(s => ids.includes(s.id)); if (on && SEL.length <= ids.length) return;
-  for (const s of l) { const k = begins(s) <= t ? "skip" : "extra", put = (k === "skip") === on; state[k] = state[k].filter(x => x !== s.id); if (put) state[k].push(s.id); } cur = 0; touch(); render(); openWhen();
+  for (const s of l) { const k = begins(s) <= t ? "skip" : "extra", put = (k === "skip") === on; state[k] = state[k].filter(x => x !== s.id); if (put) state[k].push(s.id); } touch(); render(); openWhen();
 }
 function openWhen() {
   const l = openSlots(), on = new Set(SEL), html = `<h2>Quins partits?</h2><p class="sub">Toca una hora per treure-la o afegir-la. Toca el dia per fer-ho amb totes.</p><div class="dies">${[...new Set(l.map(s => s.day))].map(d => { const x = l.filter(s => s.day === d), t = begins(x[0]); return `<button data-flip="${esc(x.map(s => s.id).join(" "))}">${cap1(near(t) || wd(t))}<b>${local(t, { day: "numeric" })}</b></button><p>${x.map(s => `<button data-flip="${esc(s.id)}" class="${on.has(s.id) ? "on" : ""}" aria-pressed="${on.has(s.id)}">${hour(begins(s))}<small>${openGames(s).length}</small></button>`).join("")}</p>`; }).join("")}</div>`;
@@ -451,9 +451,11 @@ function summary() {
   const T = v.live ? v.live.T : state.target, n = real ? reach(v.live) : said, top = Math.max(T, said) * 1.06, way = el.lastElementChild; way.style.setProperty("--v", clip(n / top, 0, 1)); way.style.setProperty("--t", T / top); way.className = "way" + (real ? n >= T ? " done" : " run" : ""); way.lastElementChild.textContent = "nivell " + T;
   count(el.querySelector("b"), n, x => Math.round(x));
 }
+// Quantes de les primeres val la pena enviar, comptant les que ja ho estan
+const advised = () => Math.max(toSend(SEL, R), R.list.map(t => !!(planOf()[t.k] || {}).sent).lastIndexOf(true) + 1);
 // La frase que diu què has de fer ara
 function coach() {
-  const el = $("coach").firstElementChild, v = view(), plan = planOf(), gone = R.list.map(t => !!(plan[t.k] || {}).sent), n = Math.max(toSend(SEL, R), gone.lastIndexOf(true) + 1), q = upTo(R, n), out = gone.filter(Boolean).length, btn = $("sent"), t = v && v.t, x = t && plan[t.k]; $("coach").classList.remove("alert");
+  const el = $("coach").firstElementChild, v = view(), plan = planOf(), gone = R.list.map(t => !!(plan[t.k] || {}).sent), n = advised(), q = upTo(R, n), out = gone.filter(Boolean).length, btn = $("sent"), t = v && v.t, x = t && plan[t.k]; $("coach").classList.remove("alert");
   btn.hidden = !t; if (t) { btn.classList.toggle("yes", !!x?.sent); btn.classList.toggle("on", !x?.sent && Date.now() >= firstOf(t) - D.params.xi_min * MIN); btn.firstElementChild.textContent = x?.sent ? "✓ Enviada" : "Ja l'he enviat"; btn.setAttribute("aria-pressed", !!x?.sent); }
   const bad = R.list.map((t, k) => [t, plan[t.k]]).find(([, y]) => y && y.lost);
   if (bad) { const [t, y] = bad, now = t.i.filter(i => !y.pins[P[i].s]).map(i => esc(short(P[i]))), k = T4.findIndex(z => z.t === t) + 1; $("coach").classList.add("alert"); el.innerHTML = `<b>Alineació ${k}: ${join(y.lost.map(z => `${esc(z.n)} ${esc(z.why)}`))}.</b> ${y.was ? "Canvia-ho a Sorare: posa-hi" : "Hi ha entrat"} ${join(now)}${y.lost.some(z => z.cap) ? `, amb ${esc(short(P[t.cap]))} de capità` : ""}${y.was ? ", i torna-la a marcar" : ""}.`; return; }
@@ -477,16 +479,47 @@ function coach() {
     : t.i.every(i => sure(P[i])) ? `Onzes confirmats. Tanca ${shut}.` : late ? `Es tanca ${shut}, amb el primer partit.` : `Onzes ${near(first) === "avui" ? "" : dayShort(first - D.params.xi_min * MIN) + " "}${at(first - D.params.xi_min * MIN)}. Tanca ${at(first)}.`;
   el.innerHTML = `<b>${head}.</b> ${only && !mine ? "Guarda les altres vides. " : ""}${tail}`;
 }
-const go = (k, way) => { k = clip(k, 0, T4.length - 1); if (k === cur && !way) return; const w = way || Math.sign(k - cur); if (k === cur) return; cur = k; if (pick) pick = null, document.body.classList.remove("edit"); stage(w); tiles(); summary(); coach(); };
+// ---------- Totes, o una de sola ----------
+// La pantalla principal té la primera en gran i, a sota, les altres en bàsic: les cares, com arriben i quantes opcions tenen. Tocar-ne una (o la seva pestanya) l'obre sencera, i «‹ Totes» torna on eres
+const seen_ = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add("up"); seen_.unobserve(e.target); } }), { threshold: .3 });
+function strips() {
+  const el = $("rest"), l = cur || pick ? [] : T4.slice(1), plan = planOf(), n = R ? advised() : 0; trace(); app.classList.toggle("solo", cur > 0); app.classList.toggle("all", l.length > 0); el.hidden = !l.length; if (!l.length) return;
+  $("rest-h").textContent = ["", "L'altra", "Les altres dues", "Les altres tres"][l.length];
+  while (el.children.length - 1 > l.length) el.lastChild.remove(); while (el.children.length - 1 < l.length) { const b = document.createElement("button"); b.className = "strip"; el.append(b); if (still) b.classList.add("up"); else seen_.observe(b); }
+  l.forEach((v, j) => {
+    const b = el.children[j + 1], k = j + 1, live = v.live, real = live && scored(live), x = live ? null : plan[v.t.k], st = live ? "live" : x && x.lost ? "lost" : x && x.sent ? "sent" : "", five5 = live ? columns(Object.values(live.who).map(q => ({ ...q, live: true })).sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot))) : five(v.t);
+    const star = five5.find(q => q.cap) || five5[0], g = glow(star.club), pts = sum(five5.map(q => Math.round(q.pt || 0))), first = Math.min(...five5.map(q => q.t)), spare = !live && st !== "sent" && R.list.indexOf(v.t) >= n, big = live ? real ? `<b>${Math.round(reach(live))}</b><small>de ${live.T} punts</small>` : `<b class="say">En joc</b><small>fins ${at(live.until)}</small>` : `<b>${pct(v.t.p)}</b><small>de passar</small>`;
+    const foot = live ? [`n'esperava ${pts}`, ""] : [`${pts} punts esperats`, st === "sent" ? "Enviada" : spare ? "Millor guardar la vida" : `Es tanca ${near(first) === "avui" ? "" : dayShort(first) + " "}${at(first)}`];
+    b.dataset.open = k; b.classList.toggle("live", !!live); b.style.setProperty("--g", g); b.style.setProperty("--v", real ? clip(reach(live) / live.T, 0, 1) : 0); b.classList.toggle("done", !!real && reach(live) >= live.T);
+    b.setAttribute("aria-label", `Alineació ${k + 1}, ${live ? real ? `${Math.round(reach(live))} de ${live.T} punts` : "en joc" : `${pct(v.t.p)} de passar`}: ${join(five5.map(q => q.n + (q.cap ? ", capità" : "")))}. Toca per obrir-la`);
+    put(b, `<span class="bg" style="background-image:${fum(g).replace(/"/g, "")}"></span><span class="crew">${five5.map(q => `<span class="f" data-c="${q.col}" style="--c:${q.col}">${pic(q, 665).replace("<img", '<img loading="lazy"')}</span>`).join("")}</span><span class="fl"></span><span class="ti"><b>${k + 1}</b><small>Alineació${st === "sent" ? '<i class="tag">✓</i>' : st === "lost" ? '<i class="tag al">!</i>' : ""}</small></span><span class="od">${big}</span><span class="nms">${five5.map(q => `<span class="${q.cap ? "cap" : ""}"><span class="nm">${esc(short(q))}</span>${spark(q)}</span>`).join("")}</span><span class="ft"><span>${foot[0]}</span><span>${foot[1]}</span></span>`);
+  });
+}
+if (!fumImg.complete) fumImg.addEventListener("load", () => { [...$("rest").children].forEach(b => b.html = null); if (T4.length) strips(); }, { once: true });
+let from = 0, leaving = false;              // from: on eres de la pantalla principal quan n'has obert una; leaving: s'està traient de l'historial del navegador la que s'ha tancat
+// La petita que toques puja i creix fins a fer-se la gran; en tornar, s'encén un moment perquè vegis d'on venies
+// born: mentre creix, els jugadors, el color i els números ja són els que has tocat, sense passar pels de l'altra
+const grow = b => { const st = $("stage"), r = b.getBoundingClientRect(); if (still) return () => {}; st.classList.add("born"); document.querySelectorAll("#odds b,#sum b").forEach(x => x.v = null); setTimeout(() => st.classList.remove("born"), 600); return () => smoke.snap() || st.animate([{ transform: `translateY(${Math.round(r.top)}px) scale(${r.width / st.clientWidth})`, clipPath: `inset(0 0 ${Math.round(Math.max(0, st.clientHeight - r.height))}px 0 round 30px)` }, { transform: "none", clipPath: "inset(0 0 0 0 round 0px)" }], { duration: 480, easing: "cubic-bezier(.2,.9,.2,1)" }); };
+// Amb el selector o lliscant, l'alçada no es mou, tret que ja fossis avall, amb les petites a la vista
+function go(k) {
+  k = clip(k, 0, T4.length - 1); if (k === cur) return; const w = Math.sign(k - cur), low = !cur && !$("rest").hidden && $("rest").getBoundingClientRect().top < innerHeight * .6; if (!cur) from = scrollY; cur = k; if (pick) pick = null, document.body.classList.remove("edit"); stage(w); tiles(); summary(); coach(); strips(); if (low) scrollTo(0, 0);
+}
+function openOne(b) { const k = +b.dataset.open; if (k >= T4.length) return; const up = grow(b); go(k); scrollTo(0, 0); up(); $("back").focus({ preventScroll: true }); }
+function openAll() { const k = cur; if (!k) return; go(0); scrollTo(0, from); const b = $("rest").querySelector(`[data-open="${k}"]`); if (!b) return; b.focus({ preventScroll: true }); still || b.animate([{ filter: "brightness(1.6)" }, { filter: "none" }], 600); }
+// «Enrere», del mòbil o del navegador, també torna a totes. Si hi ha una finestra oberta o s'està canviant un jugador, primer tanca això
+const deep = () => !!(window.history.state || {}).solo;
+function trace() { if (leaving) return; if (cur && !deep()) window.history.pushState({ solo: 1 }, ""); else if (!cur && deep()) { leaving = true; window.history.back(); } }
+if (deep()) window.history.replaceState(null, ""); window.history.scrollRestoration = "manual";
+addEventListener("popstate", () => { if (leaving) { leaving = false; return trace(); } if (!cur || deep()) return; if (dlg.open) { dlg.close(); return trace(); } if (pick) { closePick(); return trace(); } openAll(); });
 
 // ---------- Canviar un jugador ----------
 let filter = "", term = "", ranked = null, back = 0;
 function openPick(i) {
   camera(null);
   const v = view(); if (!v || v.live) return; const x = team.find(x => x.i === i) || team[0], was = pick; if (!was) back = scrollY; pick = { i: x.i, slot: x.slot, at: Object.fromEntries(team.map(x => [x.s, x.col])) }; filter = ""; term = ""; ranked = null;
-  document.body.classList.add("edit"); scrollTo(0, 0); stage(0); picker(); if (!was) { const f = $("pick").querySelector("[data-close]"); f && f.focus({ preventScroll: true }); } setTimeout(() => { smoke.redraw(); fit($("names")); }, 60);
+  document.body.classList.add("edit"); strips(); scrollTo(0, 0); stage(0); picker(); if (!was) { const f = $("pick").querySelector("[data-close]"); f && f.focus({ preventScroll: true }); } setTimeout(() => { smoke.redraw(); fit($("names")); }, 60);
 }
-function closePick() { pick = null; document.body.classList.remove("edit"); stage(0); if (small.matches) centre(here); tiles(); summary(); coach(); scrollTo(0, back); setTimeout(() => fit($("names")), 60); }
+function closePick() { pick = null; document.body.classList.remove("edit"); stage(0); if (small.matches) centre(here); tiles(); summary(); coach(); strips(); scrollTo(0, back); setTimeout(() => fit($("names")), 60); }
 // Tots els teus jugadors que hi poden anar, de més a menys punts esperats
 function rivals() {
   const t = view().t, old = P[pick.i], allow = pick.slot === "EX" ? ["DEF", "MID", "FWD"] : [old.p], on = new Set(question(SEL, state.target).games), mine = new Set(t.i.filter(i => i !== pick.i).map(i => P[i].s)), used = busy(state.target), held = p => p.i !== pick.i && planOf().filter((x, k) => x && x.sent && k !== t.k && x.pins[p.s]).length + (used.get(p.s) || 0) >= p.b.length;
@@ -580,7 +613,7 @@ function openLog() {
 }
 const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button data-log>Historial</button><button id="me">Compte i cartes</button><button data-help>Com funciona</button></nav>${BY}`, "menu-sheet");
 const KEY = [["gol", "Gol; en vermell, en pròpia porta"], ["ass", "Assistència o penal provocat"], ["def", "Jugada decisiva en defensa: treure un gol de la línia o aturar qui anava sol"], ["cs", "Porteria a zero"], ["cs cy", "Penal aturat"], ["red", "Targeta vermella"], ["err", "Penal comès o errada que acaba en gol"]];
-const HELP = [["Les quatre alineacions", "Les tries a dalt: al mòbil, sota la capçalera; al PC, a la llista de la dreta. També pots passar d'una a l'altra lliscant el dit sobre la foto. ✓ vol dir que ja l'has enviada, i ! que hi ha un canvi."], ["La foto i les fitxes", "Al mòbil, passa les fitxes amb el dit o toca un jugador i la càmera hi va; toca'l un altre cop per canviar-lo. Al PC n'hi ha prou d'assenyalar-lo i clicar."], ["Quantes enviar", "Cada una que falla costa una vida. L'app mira el nivell, les vides i els partits que queden de temporada, i et diu quantes en surten a compte. A partir de 400 sovint val més guardar vides per als dies amb molts partits."], ["Punts esperats", "Els que cada jugador hauria de fer de mitjana. El boost de la carta i el +50% del capità ja hi són sumats."], ["Els últims 10 partits", `De cada partit, el rival, la nota de Sorare i què hi va fer. Al mòbil són a la fitxa de cada jugador, amb el més nou a dalt. Al PC surten quan assenyales un jugador, amb el més nou a la dreta. Toca'n un, o posa-hi el ratolí, per veure'n el resultat i els minuts.</p><ul class="key">${KEY.map(([c, t]) => `<li>${draw(c)}${t}</li>`).join("")}</ul><p>Els colors són els de Sorare: vermell i taronja per sota de 35, groc fins a 49, verds de 50 a 74, blau de 75 amunt i blanc el 100. Una barra buida vol dir que va sortir de suplent, i un guió, que no va jugar.`], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "La llista va de més a menys punts esperats, amb la probabilitat de passar que tindries amb cadascun. Mantén un jugador premut per veure'n la fitxa."],
+const HELP = [["Les quatre alineacions", "La 1 surt en gran i, si baixes, hi ha les altres en petit. Toca'n una per obrir-la sencera, i «Totes», a dalt a l'esquerra, per tornar on eres. També les pots obrir amb el selector de dalt (al PC, a la dreta) o lliscant el dit sobre la foto. ✓ vol dir que ja l'has enviada, i ! que hi ha un canvi."], ["La foto i les fitxes", "Al mòbil, passa les fitxes amb el dit o toca un jugador i la càmera hi va; toca'l un altre cop per canviar-lo. Al PC n'hi ha prou d'assenyalar-lo i clicar."], ["Quantes enviar", "Cada una que falla costa una vida. L'app mira el nivell, les vides i els partits que queden de temporada, i et diu quantes en surten a compte. A partir de 400 sovint val més guardar vides per als dies amb molts partits."], ["Punts esperats", "Els que cada jugador hauria de fer de mitjana. El boost de la carta i el +50% del capità ja hi són sumats."], ["Els últims 10 partits", `De cada partit, el rival, la nota de Sorare i què hi va fer. Al mòbil són a la fitxa de cada jugador, amb el més nou a dalt. Al PC surten quan assenyales un jugador, amb el més nou a la dreta. Toca'n un, o posa-hi el ratolí, per veure'n el resultat i els minuts.</p><ul class="key">${KEY.map(([c, t]) => `<li>${draw(c)}${t}</li>`).join("")}</ul><p>Els colors són els de Sorare: vermell i taronja per sota de 35, groc fins a 49, verds de 50 a 74, blau de 75 amunt i blanc el 100. Una barra buida vol dir que va sortir de suplent, i un guió, que no va jugar.`], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "La llista va de més a menys punts esperats, amb la probabilitat de passar que tindries amb cadascun. Mantén un jugador premut per veure'n la fitxa."],
   ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi. Durant els partits en veus els punts i, 5 minuts després de l'últim xiulet, l'app puja el nivell o treu la vida tota sola, com Sorare. Si més tard en corregeixen els punts i hi arriba, també puja. Totes queden a l'historial."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, si sortirà de titular (lesions, descans i últims partits), el rival segons les quotes i qui juga contra qui: un davanter contra el teu porter resta. Compta l'alineació tal com està: quan surten els onzes i canvies qui no hi és, puja. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."]];
 const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}${BY}`, "help-sheet");
 const ABOUT = [["El nom", "A les estadístiques de futbol, una «big chance» és una ocasió clara, de les que s'haurien de marcar. Aquí, són les alineacions amb més opcions de passar de nivell."], ["Autoria", `Creada i desenvolupada per Jaumevr86. © ${YEARS}, tots els drets reservats.`], ["Sorare", "És una app independent: Sorare no l'ha feta ni hi té cap relació. Les dades i les fotos dels jugadors venen de Sorare i són dels seus propietaris."],
@@ -696,7 +729,7 @@ document.addEventListener("click", async e => {
   // Partits que es fan servir
   if (q("#when") || q("#clock")) return openWhen(); if (q("#hours")) return; if (b = q("[data-flip]")) return flip(b.dataset.flip.split(" ")); if (b = q("[data-look]")) return look(+b.dataset.look);
   // Alineacions
-  if (b = q("[data-go]")) return go(+b.dataset.go);
+  if (b = q("[data-go]")) return go(+b.dataset.go); if (b = q("[data-open]")) return openOne(b); if (q("#back")) return openAll();
   if (q("#others")) return openPick(team[0] && team[0].i);
   if (q("#sent")) { const t = view().t, x = freeze(t), on = !x.sent; Object.assign(x, on ? { sent: true, say: t.p, lost: null, was: false, who: Object.fromEntries(team.map(z => [z.s, copy(z)])) } : { sent: false, who: null, pins: {}, hand: {}, cap: null }); if (on) restart(); touch(); render(); if (on) { const k = T4.findIndex((z, n) => n > cur && z.t && !(planOf()[z.t.k] || {}).sent); if (k > 0) setTimeout(() => { go(k); scrollTo({ top: 0, behavior: still ? "auto" : "smooth" }); }, 350); } return; }
   if (b = q("[data-won]")) { const x = doubt(), old = state.news; if (x) settle(x, !!+b.dataset.won); state.news = old; return render(1); }
@@ -718,7 +751,7 @@ document.addEventListener("click", async e => {
 });
 [$("stage"), dlg].forEach(el => el.addEventListener("click", () => {}));      // sense un oient propi, l'iPhone no envia el clic quan es toca la foto o fora d'una finestra
 document.addEventListener("input", e => { if (e.target.id === "find") { term = e.target.value; list(); } });
-document.addEventListener("keydown", e => { if (dlg.open || !$("hello").hidden || e.target.tagName === "INPUT") return; if (e.key === "ArrowLeft") go(cur - 1); if (e.key === "ArrowRight") go(cur + 1); if (e.key === "Escape" && pick) closePick(); });
+document.addEventListener("keydown", e => { if (dlg.open || !$("hello").hidden || e.target.tagName === "INPUT") return; if (e.key === "ArrowLeft") go(cur - 1); if (e.key === "ArrowRight") go(cur + 1); if (e.key === "Escape") pick ? closePick() : openAll(); });
 // El selector d'hores es toca o s'arrossega
 {
   const el = $("hours"); let down = false; const move = e => { const r = el.getBoundingClientRect(); look(HOURS[clip(Math.floor((e.clientX - r.left) / r.width * HOURS.length), 0, HOURS.length - 1)]); };
