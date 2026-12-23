@@ -28,13 +28,18 @@ function tooMany(ip) {
   if (seen.size > 5000) for (const x of seen.keys()) if (!x.endsWith("|" + m)) seen.delete(x);
   return seen.get(k) > 200;
 }
-// Embolcall de cada funció: només llegeix, només per a la nostra pàgina, i sempre respon en JSON
-export const route = (work, cache) => async (req, res) => {
+// El cos d'una petició: text amb JSON a dins, perquè el navegador no hagi de demanar permís abans d'enviar-lo
+async function body(req, max = 5e5) {
+  let t = req.body; if (t === undefined) { t = ""; for await (const c of req) { t += c; if (t.length > max) break; } } if (Buffer.isBuffer(t)) t = t.toString(); if (typeof t !== "string") t = JSON.stringify(t);
+  if (t.length > max) throw new Problem(413, "Massa dades"); try { return JSON.parse(t); } catch (e) { throw new Problem(400, "Petició incorrecta"); }
+}
+// Embolcall de cada funció: només per a la nostra pàgina, i sempre respon en JSON. Totes llegeixen; només les que tenen write reben dades
+export const route = (work, cache, write = false) => async (req, res) => {
   const from = req.headers.origin; res.setHeader("access-control-allow-origin", from && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(from) ? from : PAGE); res.setHeader("vary", "origin");
   try {
-    if (req.method !== "GET") throw new Problem(405, "Només es pot llegir");
+    if (req.method !== (write ? "POST" : "GET")) throw new Problem(405, write ? "Cal enviar dades" : "Només es pot llegir");
     if (tooMany(String(req.headers["x-forwarded-for"] || "").split(",")[0])) throw new Problem(429, "Massa peticions; espera un minut");
-    const out = await work(Object.fromEntries(new URL(req.url, "http://x").searchParams));
+    const out = await work(write ? await body(req) : Object.fromEntries(new URL(req.url, "http://x").searchParams), String(req.headers["x-forwarded-for"] || "").split(",")[0].trim());
     res.setHeader("cache-control", cache ? `public, max-age=0, s-maxage=${cache}, stale-while-revalidate=${cache * 2}` : "no-store"); res.statusCode = 200; res.setHeader("content-type", "application/json; charset=utf-8"); res.end(JSON.stringify(out));
   } catch (e) {
     res.statusCode = e.code >= 400 ? e.code : 500; res.setHeader("cache-control", "no-store"); res.setHeader("content-type", "application/json; charset=utf-8"); res.end(JSON.stringify({ error: e instanceof Problem ? e.message : "Error del servidor" })); if (!(e instanceof Problem)) console.error(e);

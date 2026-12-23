@@ -25,7 +25,7 @@ let D, MY, LIVE = {}, SQ, E, P = [], AT = new Map(), SEL = [], R = null, T4 = []
 // hours: a quantes hores vista es mira; skip i extra: franges tretes o afegides a mà
 // plans[nivell][k]: el que has tocat o enviat de cada alineació; live: enviades que ja han començat; out: jugadors que no vols
 // log: com han acabat les enviades, de la més nova a la més antiga; news: les que encara no has vist; fell: el nivell on has perdut les quatre vides, fins que tornes a enviar
-const state = { user: "", target: 0, lives: LIVES, hours: 24, skip: [], extra: [], out: {}, plans: {}, live: [], log: [], news: [], fell: 0 }, save = () => store.set("arcade5", state);
+const state = { user: "", target: 0, lives: LIVES, hours: 24, skip: [], extra: [], out: {}, plans: {}, live: [], log: [], news: [], fell: 0 }, save = () => { store.set("arcade5", state); changed(); };
 
 // ---------- Noms i colors ----------
 const BRIEF = { "Athletic Club": "Athletic", "Atlético Madrid": "Atlético", "Celta de Vigo": "Celta", "Deportivo Alavés": "Alavés", "Deportivo La Coruña": "Deportivo", "Racing Santander": "Racing", "Rayo Vallecano": "Rayo", "Real Betis": "Betis", "Real Madrid": "R. Madrid", "Real Sociedad": "R. Sociedad",
@@ -226,7 +226,8 @@ function finish() {
 }
 function settle(x, ok) {
   const here = !x.void && x.T === state.target, l = cast5(x); state.live = state.live.filter(y => y !== x);
-  const e = { id: Date.now() + "-" + state.log.length, T: x.T, at: Math.min(...l.map(q => q.t)), ok: x.void ? null : ok, got: l.every(ended) ? reach(x) : null, say: x.say, who: l.map(q => ({ n: q.n, f: q.f, club: q.club, slot: q.slot, cap: q.cap, pt: Math.round(q.pt), got: ended(q) ? Math.round(gets(q)) : null })) };
+  let id = `${x.T}-${x.until}-${Object.keys(x.pins).sort().join("_")}`; while (state.log.some(y => y.id === id)) id += "+";      // el mateix a tots els dispositius enllaçats
+  const e = { id, T: x.T, at: Math.min(...l.map(q => q.t)), ok: x.void ? null : ok, got: l.every(ended) ? reach(x) : null, say: x.say, who: l.map(q => ({ n: q.n, f: q.f, club: q.club, slot: q.slot, cap: q.cap, pt: Math.round(q.pt), got: ended(q) ? Math.round(gets(q)) : null })) };
   if (e.ok === false) { e.lock = locks(Math.max(...l.map(q => q.t))); e.fix = l.map(q => [q.gid, q.s, q.w + (q.cap ? D.params.captain : 0)]); }
   state.log = [e, ...state.log].slice(0, 300); if (!here) return; state.news = [e.id, ...state.news];
   if (ok) rise(x.T); else if (--state.lives < 1) { state.lives = LIVES; state.target = LEVELS[0]; state.fell = x.T; }
@@ -620,13 +621,13 @@ function openLog() {
   open(`<h2>Historial</h2>${l.length ? `<div class="k3"><div><b>${known.length}</b>${known.length === 1 ? "acabada" : "acabades"}</div><div><b>${known.filter(hit).length}</b>hi han arribat</div><div><b>${said.length ? dec(sum(said.map(x => x.say))) : "–"}</b>n'esperava l'app</div></div>${known.length < 20 ? `<p class="mut">Amb menys de 20 alineacions, la comparació encara depèn molt de la sort.</p>` : ""}
     <div class="log">${l.map(x => { const c = x.who.find(q => q.cap) || x.who[0], ok = hit(x); return `<details style="--g:${glow(c.club)}"><summary><span class="im">${pic(c).replace("<img", '<img loading="lazy"')}</span><span class="tx"><b>${esc(short(c))}</b><small>${cap1(dayLong(x.at))}, nivell ${x.T}</small><small>${x.say != null ? `L'app hi donava ${pct(x.say)}` : "Sense probabilitat guardada"}</small></span><span class="pt ${ok ? "good" : ""}">${x.got === null ? "–" : dec(x.got, 0)}<small>${x.ok === null ? "anul·lada" : ok ? "passada" : "no hi arriba"}</small></span></summary><div class="five"><p class="hd5"><span></span><b></b><i>fets</i><small>esperats</small></p>${[...x.who].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot)).map(row).join("")}<button data-forget="${esc(x.id)}">Esborra-la de l'historial</button></div></details>`; }).join("")}</div>` : `<p class="sub">Encara no n'hi ha cap. Marca amb «Ja l'he enviat» les que posis a Sorare: durant els partits en veuràs els punts i, en acabar, quedaran aquí amb el que l'app n'esperava.</p>`}`, "log-sheet");
 }
-const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button data-log>Historial</button><button id="me">Compte i cartes</button><button data-help>Com funciona</button><button data-update>Actualitza</button></nav>${BY}`, "menu-sheet");
+const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button data-log>Historial</button><button id="me">Compte i cartes</button><button data-link>Enllaça un altre dispositiu</button><button data-help>Com funciona</button><button data-update>Actualitza</button></nav>${BY}`, "menu-sheet");
 const KEY = [["gol", "Gol; en vermell, en pròpia porta"], ["ass", "Assistència o penal provocat"], ["def", "Jugada decisiva en defensa: treure un gol de la línia o aturar qui anava sol"], ["cs", "Porteria a zero"], ["cs cy", "Penal aturat"], ["red", "Targeta vermella"], ["err", "Penal comès o errada que acaba en gol"]];
-const HELP = [["Les quatre alineacions", "La 1 surt en gran i, si baixes, hi ha les altres en petit. Toca'n una per obrir-la sencera, i «Totes», a dalt a l'esquerra, per tornar on eres. També les pots obrir amb el selector de dalt (al PC, a la dreta) o lliscant el dit sobre la foto. ✓ vol dir que ja l'has enviada, i ! que hi ha un canvi."], ["La foto i les fitxes", "Al mòbil, passa les fitxes amb el dit o toca un jugador i la càmera hi va; toca'l un altre cop per canviar-lo. Al PC n'hi ha prou d'assenyalar-lo i clicar."], ["Quantes enviar", "Cada una que falla costa una vida. L'app mira el nivell, les vides i els partits que queden de temporada, i et diu quantes en surten a compte. A partir de 400 sovint val més guardar vides per als dies amb molts partits."], ["Punts esperats", "Els que cada jugador hauria de fer de mitjana. El boost de la carta i el +50% del capità ja hi són sumats. El capità és el de més punts esperats sense comptar el boost, si no en tries un altre."], ["Els últims 10 partits", `De cada partit, el rival, la nota de Sorare i què hi va fer. Al mòbil són a la fitxa de cada jugador, amb el més nou a dalt. Al PC surten quan assenyales un jugador, amb el més nou a la dreta. Toca'n un, o posa-hi el ratolí, per veure'n el resultat i els minuts.</p><ul class="key">${KEY.map(([c, t]) => `<li>${draw(c)}${t}</li>`).join("")}</ul><p>Els colors són els de Sorare: vermell i taronja per sota de 35, groc fins a 49, verds de 50 a 74, blau de 75 amunt i blanc el 100. Una barra buida vol dir que va sortir de suplent, i un guió, que no va jugar.`], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "La llista va de més a menys punts esperats, amb la probabilitat de passar que tindries amb cadascun. Mantén un jugador premut per veure'n la fitxa. «Reinicia», al costat de les hores, treu tots els canvis fets a mà i torna a calcular les quatre alineacions. Les enviades no es toquen. Per tenir les últimes dades, estira la pantalla cap avall des de dalt de tot (a l'app instal·lada) o toca «Actualitza» al menú; de totes maneres, es posen al dia soles."],
+const HELP = [["Les quatre alineacions", "La 1 surt en gran i, si baixes, hi ha les altres en petit. Toca'n una per obrir-la sencera, i «Totes», a dalt a l'esquerra, per tornar on eres. També les pots obrir amb el selector de dalt (al PC, a la dreta) o lliscant el dit sobre la foto. ✓ vol dir que ja l'has enviada, i ! que hi ha un canvi."], ["La foto i les fitxes", "Al mòbil, passa les fitxes amb el dit o toca un jugador i la càmera hi va; toca'l un altre cop per canviar-lo. Al PC n'hi ha prou d'assenyalar-lo i clicar."], ["Quantes enviar", "Cada una que falla costa una vida. L'app mira el nivell, les vides i els partits que queden de temporada, i et diu quantes en surten a compte. A partir de 400 sovint val més guardar vides per als dies amb molts partits."], ["Punts esperats", "Els que cada jugador hauria de fer de mitjana. El boost de la carta i el +50% del capità ja hi són sumats. El capità és el de més punts esperats sense comptar el boost, si no en tries un altre."], ["Els últims 10 partits", `De cada partit, el rival, la nota de Sorare i què hi va fer. Al mòbil són a la fitxa de cada jugador, amb el més nou a dalt. Al PC surten quan assenyales un jugador, amb el més nou a la dreta. Toca'n un, o posa-hi el ratolí, per veure'n el resultat i els minuts.</p><ul class="key">${KEY.map(([c, t]) => `<li>${draw(c)}${t}</li>`).join("")}</ul><p>Els colors són els de Sorare: vermell i taronja per sota de 35, groc fins a 49, verds de 50 a 74, blau de 75 amunt i blanc el 100. Una barra buida vol dir que va sortir de suplent, i un guió, que no va jugar.`], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "La llista va de més a menys punts esperats, amb la probabilitat de passar que tindries amb cadascun. Mantén un jugador premut per veure'n la fitxa. «Reinicia», al costat de les hores, treu tots els canvis fets a mà i torna a calcular les quatre alineacions. Les enviades no es toquen. Per tenir les últimes dades, estira la pantalla cap avall des de dalt de tot (a l'app instal·lada) o toca «Actualitza» al menú; de totes maneres, es posen al dia soles. Si fas servir l'app en més d'un lloc, «Enllaça un altre dispositiu», al menú, fa que comparteixin alineacions, nivell, vides i historial."],
   ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi. Durant els partits en veus els punts i, 5 minuts després de l'últim xiulet, l'app puja el nivell o treu la vida tota sola, com Sorare. Si més tard en corregeixen els punts i hi arriba, també puja. Totes queden a l'historial."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, si sortirà de titular (lesions, descans i últims partits), el rival segons les quotes i qui juga contra qui: un davanter contra el teu porter resta. Compta l'alineació tal com està: quan surten els onzes i canvies qui no hi és, puja. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."]];
 const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}${BY}`, "help-sheet");
 const ABOUT = [["El nom", "A les estadístiques de futbol, una «big chance» és una ocasió clara, de les que s'haurien de marcar. Aquí, són les alineacions amb més opcions de passar de nivell."], ["Autoria", `Creada i desenvolupada per Jaumevr86. © ${YEARS}, tots els drets reservats.`], ["Sorare", "És una app independent: Sorare no l'ha feta ni hi té cap relació. Les dades i les fotos dels jugadors venen de Sorare i són dels seus propietaris."],
-  ["Les teves dades", "No et demana contrasenya ni correu. Llegeix les cartes de l'usuari que escrius, que a Sorare són públiques. El nivell, les vides, les alineacions que marques i l'historial es queden en aquest aparell."], ["Els càlculs", "Les probabilitats són estimacions fetes amb partits ja jugats. No asseguren cap resultat."]];
+  ["Les teves dades", "No et demana contrasenya ni correu. Llegeix les cartes de l'usuari que escrius, que a Sorare són públiques. El nivell, les vides, les alineacions que marques i l'historial es queden en aquest aparell. Si n'enllaces un altre, també se'n desa una còpia al servidor de l'app, que només obren els teus dispositius i s'esborra si no s'obre en sis mesos."], ["Els càlculs", "Les probabilitats són estimacions fetes amb partits ja jugats. No asseguren cap resultat."]];
 const openAbout = () => { const v = document.documentElement.dataset.v, day = t => `${local(t, { day: "numeric", month: "long", year: "numeric" })}, ${hour(t)}`; open(`<h2>Sobre l'app</h2>${ABOUT.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}<p class="mut" style="margin-top:22px">${v ? `Versió: ${day(v)}.<br>` : ""}${D ? `Partits i jugadors: ${day(D.generated)}.` : ""}</p>`, "help-sheet"); };
 const ago = t => `${near(t) === "avui" ? "avui" : dayLong(t)} ${at(t)}`;
 function openMe() {
@@ -690,10 +691,76 @@ async function lineups() {
 }
 let last = "";
 async function tick() {
-  if (document.hidden || !MY || !$("hello").hidden || !SQ) return; const now = chosen().map(s => s.id + openGames(s).length).join(); let news = now !== last; if (news) { last = now; touch(); }
+  if (document.hidden || !MY || !$("hello").hidden || !SQ) return; await sync(); if (document.hidden || !$("hello").hidden || !SQ) return; const now = chosen().map(s => s.id + openGames(s).length).join(); let news = now !== last; if (news) { last = now; touch(); }
   sweep(); if (!pick && await scores()) news = true; if (!pick && !dlg.open) { if (await amend()) news = true; if (finish()) news = true; } if (await lineups()) { rebuild(); news = true; } if (Date.now() - asked > 10 * MIN && await getData(true).catch(() => false)) { rebuild(); news = true; }
   if (news && !dlg.open) render(); else if (!news && !pick) { head(); hours(); coach(); } renew();
 }
+
+// ---------- Dispositius enllaçats ----------
+// Qui té l'app en més d'un lloc els enllaça amb un codi, un sol cop: a partir d'aquí comparteixen alineacions, nivell, vides, hores i historial (api/sync.mjs).
+// link: { u: usuari, id: la clau, r: número de l'última còpia vista, base: aquella còpia }. Amb base se sap qui ha canviat què, i s'ajunta
+const linked = () => { const l = store.get("arcade5-lligam", null); return l && l.id && l.u === state.user ? l : null; };
+const VARY = ["real", "on", "due", "seen"], bare = o => Object.fromEntries(Object.entries(o).filter(([k]) => !VARY.includes(k))), exact = x => JSON.stringify(x, (_, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v), same = (a, b) => exact(a) === exact(b);
+const full = x => x && (x.sent || (x.lost && x.lost.length) || Object.keys(x.pins).length) ? x : null;
+// El que es comparteix. Els punts en directe no: cada dispositiu se'ls llegeix
+function shared() {
+  const plans = {}; for (const T in state.plans) { const l = state.plans[T].map(full); while (l.length && !l.at(-1)) l.pop(); if (l.length) plans[T] = l; }
+  const { target, lives, fell, hours, skip, extra, out, log, news } = state;
+  return JSON.parse(JSON.stringify({ u: state.user, at: { target, lives, fell }, hours, picked: { skip, extra }, out, plans, live: state.live.map(x => ({ ...bare(x), who: Object.fromEntries(Object.entries(x.who).map(([s, q]) => [s, bare(q)])) })), log, news }));
+}
+// Ajunta el que hi ha aquí (l) i el que hi ha desat (r), que surten de la mateixa còpia (b): val el que hagi canviat. Si han canviat tots dos, mana aquest dispositiu
+const keyed = l => { const m = new Map(); for (const x of l || []) { let k = x && x.id || (x && x.pins ? x.T + exact(x.pins) : exact(x)); while (m.has(k)) k += "+"; m.set(k, x); } return m; };
+function blend(b, l, r) {
+  const one = (b, l, r, both = l) => same(l, b) ? r : same(r, b) || same(l, r) ? l : both, lists = (k, both = (x, y) => x) => { const B = keyed(b[k]), L = keyed(l[k]), out = []; for (const [i, x] of L) { const y = keyed(r[k]).get(i); if (y || !B.has(i)) out.push(y ? one(B.get(i), x, y, both(x, y)) : x); } for (const [i, y] of keyed(r[k])) if (!L.has(i) && !B.has(i)) out.push(y); return out; };
+  const at = one(b.at, l.at, r.at, l.at.target === r.at.target ? { ...l.at, lives: Math.min(l.at.lives, r.at.lives) } : l.at), out = {}, plans = {};
+  for (const s of new Set([...Object.keys(l.out), ...Object.keys(r.out)])) { const v = one(b.out[s], l.out[s], r.out[s]); if (v) out[s] = v; }
+  for (const T of new Set([...Object.keys(l.plans), ...Object.keys(r.plans)])) {      // cada alineació, sencera: mai mitja d'un lloc i mitja de l'altre. Si una és enviada, aquella
+    const g = (o, n) => (o.plans[T] || [])[n] || null, v = Array.from({ length: LIVES }, (_, n) => { const x = g(l, n), y = g(r, n); return one(g(b, n), x, y, y && y.sent && !(x && x.sent) ? y : x); }); if (v.some(Boolean)) plans[T] = v;
+  }
+  return { u: l.u, at, hours: one(b.hours, l.hours, r.hours), picked: one(b.picked, l.picked, r.picked), out, plans, live: lists("live"), log: lists("log", (x, y) => y.ok && !x.ok ? y : x).sort((x, y) => y.at - x.at).slice(0, 300), news: lists("news") };
+}
+function adopt(d) {
+  if (same(d, shared())) return false; const old = keyed(state.live), live = [...keyed(d.live)].map(([k, x]) => { const o = old.get(k); return o ? { ...x, ...Object.fromEntries(VARY.filter(v => v in o).map(v => [v, o[v]])), who: Object.fromEntries(Object.entries(x.who).map(([s, q]) => [s, o.who[s] && o.who[s].real ? { ...q, real: o.who[s].real } : q])) } : x; });
+  Object.assign(state, { ...d.at, hours: d.hours, ...d.picked, out: d.out, plans: d.plans, live, log: d.log, news: d.news }); undo = null; ranked = null; cur = Math.min(cur, LIVES - 1); touch(); if (SQ) checkSent(); return true;
+}
+const post = async o => { const r = await fetch(API + "sync", { method: "POST", body: JSON.stringify(o), signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined }).catch(() => null), d = r && await r.json().catch(() => null); if (!r || !r.ok || !d) throw Object.assign(Error("sync"), { status: r ? r.status : 0 }); return d; };
+let syncing = null, dirtyAt = 0;
+const changed = () => { const l = linked(); if (!l || syncing) return; clearTimeout(dirtyAt); dirtyAt = setTimeout(() => { const l = linked(); if (l && !same(l.base, shared())) sync(); }, 700); };
+// Mentre s'està canviant un jugador o hi ha una finestra oberta no es toca res del que es veu: es fa en tancar-la
+const free_ = () => !pick && !dlg.open && $("hello").hidden;
+function sync() {
+  return syncing ||= (async () => {
+    for (let n = 0; n < 4; n++) {
+      const l = linked(); if (!l || !free_()) return false; const mine = shared(), dirty = !same(mine, l.base); let r;
+      try { r = await post(dirty ? { o: "desa", id: l.id, r: l.r, d: mine } : { o: "llegeix", id: l.id, r: l.r }); } catch (e) { if (e.status === 404) store.set("arcade5-lligam", null); return false; }
+      const k = linked(); if (!k || k.id !== l.id) return false;
+      if (!r.d) { if (dirty) store.set("arcade5-lligam", { ...l, r: r.r, base: mine }); if (!dirty || same(mine, shared())) return true; continue; }
+      if (!free_()) return false; const d = blend(l.base, shared(), r.d); store.set("arcade5-lligam", { ...l, r: r.r, base: r.d }); if (adopt(d)) { if (SQ && !app.hidden) render(); else store.set("arcade5", state); } if (same(d, r.d)) return true;
+    }
+    return true;
+  })().finally(() => { syncing = null; changed(); });
+}
+const spell = c => c.slice(0, 3) + "-" + c.slice(3), WHY = { 404: "Aquest codi no és correcte, ja s'ha fet servir o ha caducat. Demana'n un de nou a l'altre dispositiu.", 429: "Massa intents. Torna-hi d'aquí a deu minuts.", 501: "Encara no està activat. Aviat ho podràs fer servir." }, trouble = e => WHY[e.status] || "Ara no es pot connectar. Torna-ho a provar d'aquí a un minut.";
+function openLink(msg = "") {
+  const l = linked(); open(`<h2>${l ? "Dispositiu enllaçat" : "Enllaça un altre dispositiu"}</h2><p style="margin-top:10px">${l ? "Les alineacions, el nivell, les vides i l'historial són els mateixos a tots els dispositius enllaçats." : "Perquè la web, l'app i l'ordinador tinguin les mateixes alineacions, nivell, vides i historial. Només cal fer-ho un cop."}</p>
+    <h3>${l ? "Vols afegir-n'hi un altre?" : "Aquest té les alineacions bones"}</h3><p>Demana un codi aquí i escriu-lo a l'altre dispositiu, en aquesta mateixa pantalla.</p><div id="code"><button class="btn on" data-code><span>Dona'm un codi</span></button></div>
+    ${l ? `<h3>Vols deixar-ho?</h3><div class="list"><button class="btn" data-unlink><span>Desenllaça aquest dispositiu</span></button></div>` : `<h3>Les bones són a l'altre</h3><p>Escriu el codi que et dona l'altre. Aquest dispositiu agafarà el que hi ha allà i perdrà les alineacions i l'historial que té ara.</p><form id="join"><input id="key" aria-label="Codi de l'altre dispositiu" placeholder="ABC-234" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="9"><button class="btn"><span>Enllaça</span></button></form>`}<p id="note" class="mut" style="margin-top:14px" aria-live="polite">${esc(msg)}</p>`, "link-sheet");
+  const f = $("join"); if (f) f.onsubmit = async e => {
+    e.preventDefault(); const b = f.querySelector("button"), say = t => { if ($("note")) $("note").textContent = t; }, c = $("key").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length !== 6) return say("El codi té sis lletres i números."); b.disabled = true; say("Enllaçant…");
+    try {
+      const r = await post({ o: "entra", c }); if (r.d.u !== state.user) { say(`Aquest codi és de l'usuari ${r.d.u}. Canvia d'usuari a «Compte i cartes» i demana un codi nou.`); b.disabled = false; return; }
+      store.set("arcade5-abans", state); adopt(r.d); store.set("arcade5-lligam", { u: state.user, id: r.id, r: r.r, base: r.d }); store.set("arcade5", state); dlg.close(); render(1); scrollTo(0, 0); tell("Enllaçat: ja teniu el mateix"); pullAt = setTimeout(() => tell(null), 2600); refreshCards(true).catch(() => {});
+    } catch (e) { say(trouble(e)); b.disabled = false; }
+  };
+}
+async function giveCode() {
+  const el = $("code"), b = el.querySelector("button"); if (b.disabled) return; b.disabled = true; $("note").textContent = "";
+  try {
+    let l = linked(); if (!l) { const d = shared(), n = await post({ o: "crea", d }); l = { u: state.user, id: n.id, r: n.r, base: d }; store.set("arcade5-lligam", l); }
+    const { c } = await post({ o: "codi", id: l.id }); if (!$("code")) return; $("code").innerHTML = `<output>${spell(c)}</output><p class="mut">Val per a un sol dispositiu, durant 10 minuts.</p>`; const f = $("join"); if (f) { f.previousElementSibling.previousElementSibling.remove(); f.previousElementSibling.remove(); f.remove(); }
+  } catch (e) { if (e.status === 404) store.set("arcade5-lligam", null); if ($("note")) $("note").textContent = trouble(e); b.disabled = false; }
+}
+dlg.addEventListener("close", () => { if (linked()) setTimeout(sync, 50); });
 
 // ---------- Actualitzar a mà ----------
 // Dades, onzes, punts i versió de l'app, sense tocar els canvis de l'usuari. Les cartes, si fa més de deu minuts que es van llegir, segueixen soles al darrere
@@ -701,7 +768,7 @@ let updating = false, pullAt = 0;
 function tell(text, y) { const el = $("pull"); clearTimeout(pullAt); el.hidden = text === null; el.classList.toggle("on", updating); el.style.setProperty("--y", y ?? 1); if (text !== null && el.lastElementChild.textContent !== text) el.lastElementChild.textContent = text; }
 async function update() {
   if (updating || !D || !MY || !$("hello").hidden) return; updating = true; tell("Actualitzant…"); const from = Date.now(); let ok = true, news = false; liveAt = scoredAt = 0;
-  try { news = await getData(true); } catch (e) { ok = false; }
+  await sync(); try { news = await getData(true); } catch (e) { ok = false; }
   if (await lineups()) news = true; if (news) rebuild(); if (await scores()) news = true; if (await amend()) news = true; if (finish()) news = true;
   if (news && !dlg.open) render(); await wait(Math.max(0, 600 - Date.now() + from)); updating = false;
   tell(ok ? news ? "Fet: hi havia novetats" : "Ja ho tens tot al dia" : "Sense connexió. Torna-ho a provar"); pullAt = setTimeout(() => tell(null), 2200);
@@ -778,6 +845,7 @@ document.addEventListener("click", async e => {
   if (q("#me") || q("#mine")) return openMe(); if (q("[data-user]")) { dlg.close(); return hello(); }
   if (b = q("[data-reread]")) { b.disabled = true; $("note").textContent = "Llegint les cartes…"; const r = await refreshCards(true).then(c => c ? "Fet: hi havia canvis i les alineacions ja són noves." : "Fet: tens les mateixes cartes.", () => "Ara no es poden llegir. Torna-ho a provar d'aquí a un minut."); if ($("note")) $("note").textContent = r; b.disabled = false; return; }
   if (q("[data-reset]")) { reset(); dlg.close(); return render(); }
+  if (q("[data-link]")) return openLink(); if (q("[data-code]")) return giveCode(); if (q("[data-unlink]")) { store.set("arcade5-lligam", null); return openLink("Desenllaçat. Aquí es queda tot com està, però ja no es posa d'acord amb els altres."); }
   if (q("#again")) return again_(); if (q("[data-update]")) { dlg.close(); scrollTo({ top: 0, behavior: still ? "auto" : "smooth" }); return update(); }
   // Partits que es fan servir
   if (q("#when") || q("#clock")) return openWhen(); if (q("#hours")) return; if (b = q("[data-flip]")) return flip(b.dataset.flip.split(" ")); if (b = q("[data-look]")) return look(+b.dataset.look);

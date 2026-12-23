@@ -25,6 +25,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 - **El selector d'hores** diu fins quan es miren partits: 24 h, 48 h… fins a una setmana. Una mateixa alineació pot barrejar jugadors de tots els partits que hi entren. Toca la línia de sota per treure o afegir partits un a un.
 - **Els últims deu partits de cada jugador** porten el rival, la nota de Sorare, amb els mateixos set colors que hi fa servir, i un dibuix per cada gol, assistència, jugada decisiva en defensa, porteria a zero, targeta vermella o errada. Una barra buida vol dir que va sortir de suplent, i un guió, que no va jugar. Al mòbil són a la fitxa del jugador, un per línia: **toca'n un** i en surt el resultat i els minuts. Al PC surten quan assenyales el jugador, i si cliques un partit s'obre la fitxa sencera. Què vol dir cada dibuix és a l'ajuda de l'app.
 - **Per canviar un jugador**, prem «Canvia'l» a la seva fitxa o torna a tocar-lo a la foto. Surten els que poden ocupar el seu lloc, de més a menys punts esperats, i ell passa a primer pla sense moure's de lloc. **Mantén-lo premut** per obrir-ne la fitxa completa.
+- **«Enllaça un altre dispositiu»**, al menú: amb un codi, la web, l'app instal·lada i l'ordinador comparteixen alineacions, nivell, vides, hores i historial. Es desa una còpia a la base de dades de Vercel (Upstash Redis), i cada dispositiu la mira en obrir-se i cada mig minut.
 - **Actualitzar a mà**: a l'app instal·lada, estirant la pantalla cap avall des de dalt de tot; a tot arreu, amb «Actualitza» al menú. No toca els canvis fets.
 - **«Reinicia»**, al costat de les hores, treu els canvis fets a mà i torna a calcular les quatre alineacions amb les dades més noves. Durant deu segons, el mateix botó ho desfà. Les enviades, el nivell, les vides i les hores no es toquen.
 - **Toca el nivell** per canviar-lo i dir quantes vides et queden.
@@ -51,7 +52,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 | Fitxer | Què hi ha |
 | --- | --- |
 | `docs/` | La pàgina: `index.html`, `app.css`, `app.js`, el motor `engine.js`, el seu fil de càlcul `worker.js`, el logo (`logo.svg` i `pilota.svg`), lletra, fum i icones |
-| `api/` | El servidor, a Vercel: cartes de cada usuari, onzes i punts al moment i fitxes dels jugadors |
+| `api/` | El servidor, a Vercel: cartes de cada usuari, onzes i punts al moment i fitxes dels jugadors; `sync.mjs` guarda el que comparteixen els dispositius enllaçats |
 | `arcade.py` | Baixa de Sorare els partits, els onzes i les mitjanes dels jugadors |
 | `comprova.js` | Prova les alineacions amb les dades noves abans de publicar-les |
 | `calibration.json` | Pesos i dispersió del model, apresos dels partits reals. `fins` diu fins quin partit ha après cada part |
@@ -75,5 +76,7 @@ Les fotos són les oficials de Sorare i es carreguen dels seus servidors. Aquest
 ## La clau de Sorare
 
 La clau de l'API no és a cap fitxer. Es desa a Vercel (Settings, Environment Variables) i a GitHub (Settings, Secrets and variables, Actions), sempre amb el nom `SORARE_KEY`. Si se n'ha de fer una de nova, s'ha de canviar als dos llocs.
+
+La base de dades és Upstash Redis, connectada des de Vercel (Storage): Vercel hi posa sol `KV_REST_API_URL` i `KV_REST_API_TOKEN`, i cal tornar a desplegar perquè les agafi. [L'estat del servidor](https://arcade-alpha-eight.vercel.app/api/estat) ha de dir `"dades":true`.
 
 © 2026 Jaumevr86, creador i desenvolupador de l'app.
