@@ -276,6 +276,7 @@ function head() {
   $("life").innerHTML = Array.from({ length: LIVES }, (_, i) => i < state.lives ? HEART.replace("<svg", '<svg class="y"') : HEART).join(""); $("life").setAttribute("aria-label", `${state.lives} ${state.lives > 1 ? "vides" : "vida"}. Toca per canviar-les`); $("mine").textContent = MY ? MY.name : "";
 }
 function render(way = 0) {
+  stale();
   if (!SQ) return; sweep(); const all = openSlots(); $("none").hidden = !!all.length; app.hidden = !all.length; if (!all.length) { $("none").innerHTML = nothing() + `<footer class="foot">${foot()}</footer>`; return; }
   if (alarm && !pick) { state.target = +alarm[0]; focus = alarm[1]; alarm = null; touch(); } SEL = chosen().map(s => s.id);
   hours(); const r = answer(SEL, state.target); app.classList.toggle("wait", !r); if (r) R = r; pump(); if (!R) return;
@@ -621,7 +622,7 @@ function openLog() {
 }
 const openMenu = () => open(`<svg class="mark" aria-hidden="true"><use href="#mark"/></svg><nav><button data-home>Inici</button><button data-level>Nivell i vides</button><button data-log>Historial</button><button id="me">Compte i cartes</button><button data-help>Com funciona</button></nav>${BY}`, "menu-sheet");
 const KEY = [["gol", "Gol; en vermell, en pròpia porta"], ["ass", "Assistència o penal provocat"], ["def", "Jugada decisiva en defensa: treure un gol de la línia o aturar qui anava sol"], ["cs", "Porteria a zero"], ["cs cy", "Penal aturat"], ["red", "Targeta vermella"], ["err", "Penal comès o errada que acaba en gol"]];
-const HELP = [["Les quatre alineacions", "La 1 surt en gran i, si baixes, hi ha les altres en petit. Toca'n una per obrir-la sencera, i «Totes», a dalt a l'esquerra, per tornar on eres. També les pots obrir amb el selector de dalt (al PC, a la dreta) o lliscant el dit sobre la foto. ✓ vol dir que ja l'has enviada, i ! que hi ha un canvi."], ["La foto i les fitxes", "Al mòbil, passa les fitxes amb el dit o toca un jugador i la càmera hi va; toca'l un altre cop per canviar-lo. Al PC n'hi ha prou d'assenyalar-lo i clicar."], ["Quantes enviar", "Cada una que falla costa una vida. L'app mira el nivell, les vides i els partits que queden de temporada, i et diu quantes en surten a compte. A partir de 400 sovint val més guardar vides per als dies amb molts partits."], ["Punts esperats", "Els que cada jugador hauria de fer de mitjana. El boost de la carta i el +50% del capità ja hi són sumats. El capità és el de més punts esperats sense comptar el boost, si no en tries un altre."], ["Els últims 10 partits", `De cada partit, el rival, la nota de Sorare i què hi va fer. Al mòbil són a la fitxa de cada jugador, amb el més nou a dalt. Al PC surten quan assenyales un jugador, amb el més nou a la dreta. Toca'n un, o posa-hi el ratolí, per veure'n el resultat i els minuts.</p><ul class="key">${KEY.map(([c, t]) => `<li>${draw(c)}${t}</li>`).join("")}</ul><p>Els colors són els de Sorare: vermell i taronja per sota de 35, groc fins a 49, verds de 50 a 74, blau de 75 amunt i blanc el 100. Una barra buida vol dir que va sortir de suplent, i un guió, que no va jugar.`], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "La llista va de més a menys punts esperats, amb la probabilitat de passar que tindries amb cadascun. Mantén un jugador premut per veure'n la fitxa."],
+const HELP = [["Les quatre alineacions", "La 1 surt en gran i, si baixes, hi ha les altres en petit. Toca'n una per obrir-la sencera, i «Totes», a dalt a l'esquerra, per tornar on eres. També les pots obrir amb el selector de dalt (al PC, a la dreta) o lliscant el dit sobre la foto. ✓ vol dir que ja l'has enviada, i ! que hi ha un canvi."], ["La foto i les fitxes", "Al mòbil, passa les fitxes amb el dit o toca un jugador i la càmera hi va; toca'l un altre cop per canviar-lo. Al PC n'hi ha prou d'assenyalar-lo i clicar."], ["Quantes enviar", "Cada una que falla costa una vida. L'app mira el nivell, les vides i els partits que queden de temporada, i et diu quantes en surten a compte. A partir de 400 sovint val més guardar vides per als dies amb molts partits."], ["Punts esperats", "Els que cada jugador hauria de fer de mitjana. El boost de la carta i el +50% del capità ja hi són sumats. El capità és el de més punts esperats sense comptar el boost, si no en tries un altre."], ["Els últims 10 partits", `De cada partit, el rival, la nota de Sorare i què hi va fer. Al mòbil són a la fitxa de cada jugador, amb el més nou a dalt. Al PC surten quan assenyales un jugador, amb el més nou a la dreta. Toca'n un, o posa-hi el ratolí, per veure'n el resultat i els minuts.</p><ul class="key">${KEY.map(([c, t]) => `<li>${draw(c)}${t}</li>`).join("")}</ul><p>Els colors són els de Sorare: vermell i taronja per sota de 35, groc fins a 49, verds de 50 a 74, blau de 75 amunt i blanc el 100. Una barra buida vol dir que va sortir de suplent, i un guió, que no va jugar.`], ["Quantes hores vista", "El selector diu fins quan es miren partits. Una alineació pot barrejar jugadors de tots els que hi entren. Toca la línia de sota per treure'n o afegir-ne."], ["Canviar un jugador", "La llista va de més a menys punts esperats, amb la probabilitat de passar que tindries amb cadascun. Mantén un jugador premut per veure'n la fitxa. «Reinicia», al costat de les hores, treu tots els canvis fets a mà i torna a calcular les quatre alineacions. Les enviades no es toquen."],
   ["«Ja l'he enviat»", "Toca'l quan hagis posat l'alineació a Sorare; l'app no la hi pot enviar. Si algú no surt a l'onze, t'avisa i et proposa el canvi. Durant els partits en veus els punts i, 5 minuts després de l'últim xiulet, l'app puja el nivell o treu la vida tota sola, com Sorare. Si més tard en corregeixen els punts i hi arriba, també puja. Totes queden a l'historial."], ["Probabilitat de passar", "Cada partit se simula milers de vegades amb la mitjana de cada jugador, si sortirà de titular (lesions, descans i últims partits), el rival segons les quotes i qui juga contra qui: un davanter contra el teu porter resta. Compta l'alineació tal com està: quan surten els onzes i canvies qui no hi és, puja. El percentatge gran és d'aquesta alineació sola; el de la frase, de totes juntes."]];
 const openHelp = () => open(`<h2>Com funciona</h2>${HELP.map(([a, b]) => `<h3>${a}</h3><p>${b}</p>`).join("")}${BY}`, "help-sheet");
 const ABOUT = [["El nom", "A les estadístiques de futbol, una «big chance» és una ocasió clara, de les que s'haurien de marcar. Aquí, són les alineacions amb més opcions de passar de nivell."], ["Autoria", `Creada i desenvolupada per Jaumevr86. © ${YEARS}, tots els drets reservats.`], ["Sorare", "És una app independent: Sorare no l'ha feta ni hi té cap relació. Les dades i les fotos dels jugadors venen de Sorare i són dels seus propietaris."],
@@ -694,6 +695,26 @@ async function tick() {
   if (news && !dlg.open) render(); else if (!news && !pick) { head(); hours(); coach(); } renew();
 }
 
+// ---------- Reiniciar ----------
+// Treu tot el que s'ha canviat a mà (jugadors, capitans, descartats i partits triats) i ho torna a calcular amb les dades més noves. Les enviades, el nivell, les vides i les hores no es toquen.
+// Torna el que hi havia, o null si no hi havia res a treure. Durant uns segons, el mateix botó ho desfà
+const mineNow = () => JSON.stringify({ out: state.out, plans: state.plans, skip: state.skip, extra: state.extra });
+function reset() {
+  const old = mineNow(), plans = {};
+  for (const T in state.plans) { const l = state.plans[T].map(x => x && x.sent ? x : null); if (l.some(Boolean)) plans[T] = l; }
+  const some = Object.keys(state.out).length || state.skip.length || state.extra.length || Object.values(state.plans).flat().some(x => x && !x.sent && (Object.keys(x.pins).length || x.lost));
+  Object.assign(state, { out: {}, plans, skip: [], extra: [] }); ranked = null; touch(); return some ? old : null;
+}
+let undo = null, undoAt = 0, undoIf = "";
+// Si entremig s'ha canviat o enviat res, ja no es pot desfer
+const stale = () => { if (undo && undoIf !== mineNow()) { undo = null; clearTimeout(undoAt); $("again").firstElementChild.textContent = "Reinicia"; } };
+async function again_() {
+  const b = $("again"), say = t => b.firstElementChild.textContent = t; if (b.disabled) return; clearTimeout(undoAt);
+  if (undo) { Object.assign(state, JSON.parse(undo)); undo = null; say("Reinicia"); touch(); return render(); }
+  b.disabled = true; say("Calculant…"); const old = reset(); save(); if (await getData(true).catch(() => false)) rebuild(); render(); undo = old; undoIf = mineNow();
+  b.disabled = false; say(undo ? "Desfés" : "Al dia"); undoAt = setTimeout(() => { undo = null; say("Reinicia"); }, undo ? 10000 : 2500);
+}
+
 // ---------- Tocs ----------
 const target = e => { const b = e.target.closest("[data-p]"); if (b) return b.dataset.p === "" ? null : +b.dataset.p; if (!e.target.closest("#stage") || e.target.closest("#level") || !team.length) return null; return hit(e.clientX)?.i ?? null; };
 // El jugador de la foto que hi ha en aquest punt: el que es mira en gran o, si es veuen tots, el capità al mig i els altres per columnes
@@ -733,7 +754,8 @@ document.addEventListener("click", async e => {
   // Compte
   if (q("#me") || q("#mine")) return openMe(); if (q("[data-user]")) { dlg.close(); return hello(); }
   if (b = q("[data-reread]")) { b.disabled = true; $("note").textContent = "Llegint les cartes…"; const r = await refreshCards(true).then(c => c ? "Fet: hi havia canvis i les alineacions ja són noves." : "Fet: tens les mateixes cartes.", () => "Ara no es poden llegir. Torna-ho a provar d'aquí a un minut."); if ($("note")) $("note").textContent = r; b.disabled = false; return; }
-  if (q("[data-reset]")) { Object.assign(state, { out: {}, plans: {} }); touch(); dlg.close(); return render(); }
+  if (q("[data-reset]")) { reset(); dlg.close(); return render(); }
+  if (q("#again")) return again_();
   // Partits que es fan servir
   if (q("#when") || q("#clock")) return openWhen(); if (q("#hours")) return; if (b = q("[data-flip]")) return flip(b.dataset.flip.split(" ")); if (b = q("[data-look]")) return look(+b.dataset.look);
   // Alineacions
