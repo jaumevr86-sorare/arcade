@@ -3,19 +3,19 @@
 (function (root, make) { if (typeof module === "object" && module.exports) module.exports = make(); else root.Arcade = make(); })(typeof self === "object" ? self : this, function () {
 "use strict";
 const POS = ["GK", "DEF", "MID", "FWD"], LEVELS = [260, 300, 360, 400, 440, 480];
-const HALF = 3000, N = 2 * HALF;       // amb la primera meitat de partits simulats es tria; amb la segona, que no s'ha vist, es calculen les probabilitats
-const TOP = [7, 12, 12, 12], KEEP = 120;   // cartes per posició i alineacions que passen de l'aproximació a la simulació
+const HALF = 6000, N = 2 * HALF;       // amb la primera meitat de partits simulats es tria; amb la segona, que no s'ha vist, es calculen les probabilitats
+const TOP = [7, 12, 12, 12], KEEP = 120, FINE = 24;   // cartes per posició, alineacions que passen de l'aproximació a la simulació i quantes d'aquestes es calculen a fons
 const QUICK = [4, 5, 5, 5], DEEP = 3;      // cartes per posició de la primera ullada a cada hora de tancament, i quantes hores es miren a fons
+const BIN = .5;                        // punts de cada graó en combinar partits
 const Q = 41;                          // punts de la distribució de puntuacions de calibration.json
 
 const hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
 function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
-function ncdf(z) {
-  const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989422804 * Math.exp(-z * z / 2);
-  const p = d * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
-  return z > 0 ? 1 - p : p;
-}
+// Lloc de cada valor, de més petit a més gran (els que només es diferencien en mil·lèsimes, per ordre d'arribada), i una barreja a l'atzar
+const STEPS = 4096, step = x => clip(Math.floor((x + 5) * STEPS / 10), 0, STEPS - 1);
+function order(z) { const c = new Uint32Array(STEPS + 1), out = new Uint16Array(z.length); for (const x of z) c[step(x) + 1]++; for (let k = 0; k < STEPS; k++) c[k + 1] += c[k]; for (let j = 0; j < z.length; j++) out[c[step(z[j])]++] = j; return out; }
+function shuffled(r) { const v = Uint16Array.from({ length: HALF }, (_, j) => j); for (let j = HALF - 1; j > 0; j--) { const k = Math.floor(r() * (j + 1)), x = v[j]; v[j] = v[k]; v[k] = x; } return v; }
 const clip = (x, a, b) => Math.min(b, Math.max(a, x));
 
 // ---------- Dades ----------
@@ -60,7 +60,7 @@ function engine(data) {
   // ---------- Simulació ----------
   // Cada partit té dos atzars: els gols de més o de menys que fa cada equip. Pugen la nota dels seus, sobretot la del davanter, i baixen la dels rivals,
   // sobretot la del porter. Per això porter i defensa del mateix equip van junts i un davanter contra el teu porter et resta opcions.
-  const factors = {}, draws = {}, sims = {}, chains = {}, load = params.load;                                                 // load: [gols propis, gols del rival]
+  const factors = {}, draws = {}, sims = {}, chains = {}, spreads = {}, load = params.load;                                                 // load: [gols propis, gols del rival]
   const factor = g => factors[g] ||= (r => [0, 1].map(() => Float32Array.from({ length: N }, () => gauss(r))))(rng(hash(games[g].id)));
   // Distribució de la nota d'un titular, entre 0 i 100 i amb mitjana mu: la que han fet els de la seva posició quan se n'esperava el mateix
   function quantiles(mu, pos) {
@@ -72,10 +72,15 @@ function engine(data) {
   function draw(i) {
     return draws[i] ||= (() => {
       const p = players[i], r = rng(hash(p.s) ^ hash(games[p.g].id)), raw = new Float32Array(N), on = new Uint8Array(N), q = quantiles(p.mx, p.p), bench = params.bench[p.p];
-      const F = factor(p.g), own = F[p.h ? 0 : 1], opp = F[p.h ? 1 : 0], [a, b] = load[p.p], c = Math.sqrt(1 - a * a - b * b);
-      for (let k = 0; k < N; k++) {
-        const x = clip(ncdf(a * own[k] - b * opp[k] + c * gauss(r)) * Q - .5, 0, Q - 1), n = Math.min(Q - 2, Math.floor(x)), u = r(), l = u < p.ps ? q : u < p.pp ? bench : null;
-        if (l) raw[k] = l[n] + (x - n) * (l[n + 1] - l[n]); if (l === q) on[k] = 1;
+      const F = factor(p.g), own = F[p.h ? 0 : 1], opp = F[p.h ? 1 : 0], [a, b] = load[p.p], c = Math.sqrt(1 - a * a - b * b), z = new Float64Array(HALF);
+      // A cada meitat hi ha totes les notes possibles repartides per igual, i jugar o no surt exactament les vegades que toca: l'atzar només decideix en quin partit cau cada cosa
+      for (const from of [0, HALF]) {
+        for (let j = 0; j < HALF; j++) z[j] = a * own[from + j] - b * opp[from + j] + c * gauss(r);
+        const at = order(z), who = shuffled(r);
+        for (let j = 0; j < HALF; j++) {
+          const k = from + at[j], x = clip((j + .5) / HALF * Q - .5, 0, Q - 1), n = Math.min(Q - 2, Math.floor(x)), u = (who[j] + .5) / HALF, l = u < p.ps ? q : u < p.pp ? bench : null;
+          if (l) raw[k] = l[n] + (x - n) * (l[n + 1] - l[n]); if (l === q) on[k] = 1;
+        }
       }
       return { raw, on };
     })();
@@ -165,13 +170,15 @@ function engine(data) {
       for (const i of pl) { const p = players[i], u = used.get(p.s) || 0, must = pins[k].has(i); if (must || !out.has(i) && u < p.b.length) free.push({ i, a: at.get(i), s: p.s, p: p.p, t: start[i], w: weight(i, Math.min(u, p.b.length - 1)), must }); }
       const count = free.reduce((s, c) => s + c.must, 0), last = Math.min(...free.filter(c => c.must).map(c => c.t)), go = (t, top, keep, swaps) => search(free, t, top, keep, count, caps[k], swaps), seen = new Set();
       const pick = (t, swaps) => {
-        let b = null;
+        let b = null; const near = [];
         for (const [, ...l] of go(t, TOP, KEEP, swaps)) {
           const x = { i: l.slice(0, 5).map(c => c.i), w: l.slice(0, 5).map(c => c.w), cap: l[5].i }, key = [...x.i].sort((a, b) => a - b).join() + "/" + x.cap + swaps; if (seen.has(key)) continue; seen.add(key);
-          const lock = lockOf(x.i), [r0, r1, r2, r3, r4] = x.i.map(i => sim(i, swaps && known(i, lock)).raw), [w0, w1, w2, w3, w4] = x.w.map((w, j) => w + (x.i[j] === x.cap ? CAP : 0)); x.hit = 0;
+          const lock = lockOf(x.i), [r0, r1, r2, r3, r4] = x.i.map(i => sim(i, swaps && known(i, lock)).raw), [w0, w1, w2, w3, w4] = x.w.map((w, j) => w + (x.i[j] === x.cap ? CAP : 0)); x.hit = 0; x.lock = lock;
           for (let j = 0; j < HALF; j++) if ((!open || open[j]) && w0 * r0[j] + w1 * r1[j] + w2 * r2[j] + w3 * r3[j] + w4 * r4[j] >= T) x.hit++;
-          if (!b || x.hit > b.hit) b = x;
+          near.push(x);
         }
+        // Entre les millors, l'atzar no hi ha de dir res: la probabilitat de cadascuna es calcula combinant tots els resultats dels seus partits
+        for (const x of near.sort((x, y) => y.hit - x.hit).slice(0, FINE)) { const [p, n] = chance(x, T, 0, swaps); x.hit = n ? p * x.hit / n : 0; if (!b || x.hit > b.hit) b = x; }
         return b;
       };
       // Primer, una ullada a cada hora de tancament possible; després, a fons les que prometen més
@@ -189,8 +196,13 @@ function engine(data) {
 
     // Probabilitats, amb la meitat dels partits simulats que no s'ha fet servir per triar. all[k]: que en passi almenys una de les k + 1 primeres, tal com estan;
     // then[k]: el mateix, comptant amb els canvis que faries en tancar-les
-    const all = [], then = [], some = [0, 1].map(() => new Uint8Array(HALF)), any = [0, 0], count = (v, k) => { let hit = 0, sum = 0; for (let j = 0; j < HALF; j++) { sum += v[j]; if (v[j] >= T) { hit++; if (!some[k][j]) { some[k][j] = 1; any[k]++; } } } return [hit / HALF, sum / HALF]; };
-    for (const t of list) { [t.p, t.e] = count(totals(t), 0); t.p = real(t.p, T); count(totals(t.plan, HALF, true), 1); delete t.plan; all.push(real(any[0] / HALF, T)); then.push(real(any[1] / HALF, T)); }
+    const all = [], then = [], some = [0, 1].map(() => new Uint8Array(HALF)), any = [0, 0], sum = [[0, 0], [0, 0]];
+    const count = (t, k) => {
+      const swaps = k === 1, v = totals(t, HALF, swaps), [p, n, e] = chance(t, T, HALF, swaps); for (let j = 0; j < HALF; j++) if (v[j] >= T && !some[k][j]) { some[k][j] = 1; any[k]++; }
+      sum[k][0] += p; sum[k][1] += n; return [p, e, Math.min(1, sum[k][1] ? any[k] / HALF * sum[k][0] / sum[k][1] : 0)];
+    };
+    for (const t of list) { const [p, e, a] = count(t, 0); t.p = real(p, T); t.e = e; all.push(real(Math.max(a, p), T)); then.push(real(count(t.plan, 1)[2], T)); delete t.plan; }
+    for (const l of [all, then]) l.forEach((p, k) => l[k] = Math.max(p, k ? l[k - 1] : 0));
     return { list, all, then };
   }
 
@@ -199,6 +211,30 @@ function engine(data) {
 
   // Capità d'una alineació: de qui més punts s'esperen sense boost. El +50% es calcula sobre aquests punts i el boost de la carta s'hi suma a part
   function captain(ids) { return ids.reduce((a, b) => mean(b) > mean(a) ? b : a); }
+
+  // Probabilitat que una alineació arribi a T, sense que hi compti l'atzar de la simulació. Els partits diferents són independents: de cada un se'n sap com es reparteixen els punts,
+  // i combinant-los tots contra tots surten milions de resultats en lloc de HALF. Torna també la mateixa probabilitat comptada a la simulació, i els punts esperats
+  function spread(v) {
+    let top = 0; for (const x of v) if (x > top) top = x; const h = new Float64Array(Math.ceil(top / BIN) + 2);
+    for (const x of v) { const y = x > 0 ? x / BIN : 0, b = Math.floor(y); h[b] += (1 - y + b) / HALF; h[b + 1] += (y - b) / HALF; } return h;
+  }
+  function chance(t, T, from = HALF, swaps = false) {
+    const lock = lockOf(t.i), groups = [];
+    const one = t.i.map((i, k) => {
+      const swap = swaps && known(i, lock) && !players[i].xi && players[i].ps < 1, w = t.w[k] + (i === t.cap ? CAP : 0), x = sim(i, swap).raw.subarray(from, from + HALF);
+      return { x, w, key: [i, w, from, swap].join(), on: new Set([players[i].g, ...(swap ? chain(i).map(j => players[j].g) : [])]) };
+    });
+    for (const o of one) { const g = { on: o.on, l: [o] }; for (let q = groups.length - 1; q >= 0; q--) if ([...g.on].some(x => groups[q].on.has(x))) { const z = groups.splice(q, 1)[0]; g.l.push(...z.l); g.on = new Set([...g.on, ...z.on]); } groups.push(g); }
+    let n = 0, e = 0; const [a, b, c, d, f] = one, A = a.x, B = b.x, C = c.x, D = d.x, F = f.x;
+    for (let j = 0; j < HALF; j++) { const s = a.w * A[j] + b.w * B[j] + c.w * C[j] + d.w * D[j] + f.w * F[j]; e += s; if (s >= T) n++; } n /= HALF; e /= HALF;
+    if (groups.length === 1) return [n, n, e];
+    const h = groups.map(({ l }) => l.length === 1 ? spreads[l[0].key] ||= spread(l[0].x.map(x => x * l[0].w)) : spread(l[0].x.map((_, j) => l.reduce((s, o) => s + o.w * o.x[j], 0)))).sort((x, y) => x.length - y.length), last = h.pop(); let q = h[0];
+    for (const o of h.slice(1)) { const z = new Float64Array(q.length + o.length - 1); for (let x = 0; x < q.length; x++) { const y = q[x]; if (y) for (let k = 0; k < o.length; k++) z[x + k] += y * o[k]; } q = z; }
+    // over[k]: que l'últim grup faci k graons o més; el graó just de l'objectiu compta la meitat
+    const over = new Float64Array(last.length + 1); for (let k = last.length - 1; k >= 0; k--) over[k] = over[k + 1] + last[k]; let p = 0; const goal = T / BIN;
+    for (let x = 0; x < q.length; x++) { const k = goal - x; p += q[x] * (k < 0 ? 1 : k < last.length ? over[k] - last[k] / 2 : 0); }
+    return [Math.min(1, p), n, e];
+  }
 
   // Suma de l'alineació, tal com està, en cada partit simulat. from: la meitat que es fa servir; per defecte, la que no serveix per triar. swaps: amb els canvis que faries en tancar-la
   function totals(t, from = HALF, swaps = false) {
@@ -212,7 +248,7 @@ function engine(data) {
     const pair = t.i.filter(i => players[i].p === two).sort((a, b) => (b === t.cap) - (a === t.cap) || mean(b) - mean(a));
     return out.set(pair[1], "EX");
   }
-  return { sim, mean, plan, totals, real, slots, weight, pool, captain };
+  return { sim, mean, plan, totals, chance, real, slots, weight, pool, captain };
 }
 return { engine, squad, expected, POS, LEVELS, HALF };
 });

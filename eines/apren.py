@@ -64,7 +64,7 @@ def replay(folder, games, hurt, cal):
     with open(os.path.join(ROOT, "collection.csv"), encoding="utf-8") as f: sets = [r["card_set"] for r in csv.DictReader(f)]
     cards = A.load_cards(os.path.join(ROOT, "collection.csv"), max(set(sets), key=sets.count)); rounds, res = (os.path.join(folder, n) for n in ("jornades.json", "resultats.json"))
     with open(rounds, "w") as f: json.dump([g for g, _ in prova.rounds(games, hurt, cal, cards) if len(g["games"]) > 1], f)
-    subprocess.run(["node", os.path.join(HERE, "prova.js"), rounds], env={**os.environ, "OUT": res}, check=True, timeout=1500)
+    subprocess.run(["node", os.path.join(HERE, "prova.js"), rounds], env={**os.environ, "OUT": res}, check=True, timeout=2700)
     with open(res) as f: return json.load(f), rounds
 
 def levels(results, rounds, cal, since):

@@ -17,7 +17,7 @@ concurrency:
 jobs:
   apren:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
