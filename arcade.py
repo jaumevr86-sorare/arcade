@@ -15,6 +15,7 @@ VERSION = 5                      # versió del format de data.json
 DAYS = 8                         # dies que es preparen, comptant avui: la pàgina mira fins a una setmana
 DAY_START_H = 7                  # un dia d'Arcade va de les 7:00 a les 7:00 UTC
 XI_MIN = 85                      # minuts abans d'un partit a partir dels quals es mira si ha sortit l'onze
+PLAY_MIN = 100                   # minuts des de l'inici d'un partit a partir dels quals es mira si ja s'ha acabat
 MAX_AGE_H = 3                    # amb partits el mateix dia, les dades es refan cada 3 hores encara que no surtin onzes
 CARDS_H = 20                     # la col·lecció es torna a baixar un cop al dia
 POS = {"Goalkeeper": "GK", "Defender": "DEF", "Midfielder": "MID", "Forward": "FWD"}
@@ -67,17 +68,20 @@ def players(slugs, fields, size):
     return {p["slug"]: p for d in in_batches(list(slugs), size, ask) for p in d["players"] if p}
 
 def squads(clubs, fields, size, first=45):
-    """Tots els jugadors en actiu de cada club: {club: {name, color, picture, games, players}}. games: els últims partits, del més recent al més antic."""
+    """Tots els jugadors en actiu de cada club: {club: {name, color, picture, games, near, players}}. games: els últims partits, del més recent al més antic; near: els dos últims i els dos que venen, amb l'estat."""
     out, todo = {}, [(c, None) for c in clubs]
     while todo:
-        ask = lambda part: call("{ football { " + " ".join(f'c{k}: club(slug: {json.dumps(c)}) {{ slug shortName name styleGuideColor pictureUrl latestGames(first: {BACK}) {{ nodes {{ date competition {{ slug }} }} }} activePlayers(first: {first}{", after: " + json.dumps(a) if a else ""}) {{ nodes {{ slug {fields} }} pageInfo {{ hasNextPage endCursor }} }} }}' for k, (c, a) in enumerate(part)) + " } }")
+        ask = lambda part: call("{ football { " + " ".join(f'c{k}: club(slug: {json.dumps(c)}) {{ slug shortName name styleGuideColor pictureUrl latestGames(first: {BACK}) {{ nodes {{ id date statusTyped competition {{ slug }} }} }} upcomingGames(first: 2) {{ id date statusTyped }} activePlayers(first: {first}{", after: " + json.dumps(a) if a else ""}) {{ nodes {{ slug {fields} }} pageInfo {{ hasNextPage endCursor }} }} }}' for k, (c, a) in enumerate(part)) + " } }")
         res, todo = in_batches(todo, size, ask), []
         for c in (c for d in res for c in d["football"].values()):
-            out.setdefault(c["slug"], dict(name=c["shortName"] or c["name"], color=c["styleGuideColor"], picture=c["pictureUrl"], games=[(g["date"], g["competition"]["slug"] in CUPS) for g in c["latestGames"]["nodes"]], players=[]))["players"] += c["activePlayers"]["nodes"]
+            out.setdefault(c["slug"], dict(name=c["shortName"] or c["name"], color=c["styleGuideColor"], picture=c["pictureUrl"], games=[(g["date"], g["competition"]["slug"] in CUPS) for g in c["latestGames"]["nodes"]], near=c["latestGames"]["nodes"][:2] + c["upcomingGames"], players=[]))["players"] += c["activePlayers"]["nodes"]
             if c["activePlayers"]["pageInfo"]["hasNextPage"]: todo.append((c["slug"], c["activePlayers"]["pageInfo"]["endCursor"]))
     return out
 
 def ts(s): return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+def over(g, now):
+    """Si un partit ja s'ha acabat. Sense clau no se'n demana l'estat, i es compta que dura dues hores."""
+    return g["statusTyped"] == "played" if g.get("statusTyped") else now - ts(g["date"]) > dt.timedelta(hours=2)
 def arcade_day(t): return (t - dt.timedelta(hours=DAY_START_H)).date().isoformat()
 
 # ---------- Partits ----------
@@ -225,7 +229,7 @@ PICTURES = "https://assets.sorare.com/playerpicture/"
 ACTS = dict(goals="goals", goalAssist="goal_assist", cleanSheet60="clean_sheet_60", penaltySave="penalty_save", assistPenaltyWon="assist_penalty_won", clearanceOffLine="clearance_off_line",
             lastManTackle="last_man_tackle", redCard="red_card", ownGoals="own_goals", penaltyConceded="penalty_conceded", errorLeadToGoal="error_lead_to_goal")
 DETAIL = f"""activeInjuries {{ status expectedEndDate }} activeSuspensions {{ competition {{ displayName }} }}
-  gameStats(last: 10) {{ ... on PlayerGameStats {{ minsPlayed gameStarted {" ".join(ACTS) + " anyTeam { slug }" if KEY else ""} anyGame {{ id date }} playerGameScore {{ score }} }} }}"""
+  gameStats(last: 10) {{ ... on PlayerGameStats {{ minsPlayed gameStarted {" ".join(ACTS) + " anyTeam { slug }" if KEY else ""} anyGame {{ id date{" statusTyped" if KEY else ""} }} playerGameScore {{ score }} }} }}"""
 SIDE = "{ ... on Club { slug shortName name } ... on NationalTeam { slug shortName country { code } } }"
 
 def lived(d, games):
@@ -236,7 +240,7 @@ def lived(d, games):
 def scores(d, pos, now):
     """Els últims 10 partits d'un jugador, amb el club o la selecció, del més recent al més antic. El que encara es juga i els que Sorare no puntua no hi surten. Tres llistes:
     les notes, [nota, titular] o 0 si no va jugar, amb un decimal tallat, sense arrodonir, perquè el color de cada nota surt del tram on cau de debò; què hi va fer: [id del partit, minuts (sense, si no hi estava convocat), acció, quantes, acció, quantes…], amb l'acció com a posició dins d'ACTS; i amb quin equip."""
-    l = [s for s in d.get("gameStats") or [] if s and s.get("anyGame") and now - ts(s["anyGame"]["date"]) > dt.timedelta(hours=2) and not (s["minsPlayed"] and not s.get("playerGameScore"))]
+    l = [s for s in d.get("gameStats") or [] if s and s.get("anyGame") and over(s["anyGame"], now) and not (s["minsPlayed"] and not s.get("playerGameScore"))]
     cut = lambda x: int(x) if x == int(x) else int(x * 10 + 1e-6) / 10
     did = lambda s: [x for k, a in enumerate(ACTS) if s.get(a) and (a != "cleanSheet60" or pos in ("GK", "DEF")) for x in (k, s[a])] if s["minsPlayed"] else []
     return ([[cut(s["playerGameScore"]["score"]), int(bool(s["gameStarted"]))] if s["minsPlayed"] else 0 for s in l],
@@ -275,7 +279,7 @@ def person(p, club, d, h, coming, cal, now):
 def build(now, cal_path="calibration.json"):
     with open(cal_path, encoding="utf-8") as f: cal = json.load(f)
     out = dict(v=VERSION, generated=now.isoformat(timespec="seconds"), cards_at=read("collection.date") or None, set=None, pictures=PICTURES, days=[], games=[], clubs={}, players=[], params=dict(
-        captain=0.5, lives=4, game_len_h=2.0, window=45, per_pos=14, xi_min=60, save_from=440, good=0.75, min=0.5, base_xg=BASE_XG, shrink=SHRINK, att=ATT, dfn=DEF, **{k: v for k, v in cal.items() if k != "n_rows"}))
+        captain=0.5, lives=4, game_len_h=2.0, window=45, per_pos=14, xi_min=60, save_from=440, good=0.75, min=0.5, base_xg=BASE_XG, shrink=SHRINK, att=ATT, dfn=DEF, **{k: v for k, v in cal.items() if k not in ("n_rows", "fins")}))
     cset = current_set()
     if not cset: return out
     out["set"] = {k: cset[k] for k in ("slug", "name", "last")}; left = season(cset, now) if cset["last"] and ts(cset["last"]) > now else {}; games = next_games(left, now); out["days"] = [[d, len(l)] for d, l in left.items() if l]
@@ -287,15 +291,19 @@ def build(now, cal_path="calibration.json"):
     detail = {p["slug"]: p for t in teams.values() for p in t["players"]}
     if not KEY:                                                     # sense clau, el detall només dels que juguen habitualment
         detail = players(sorted(p["slug"] for t in teams.values() for p in t["players"] if p["lastFiveSo5Appearances"] or (p["lastFortySo5Appearances"] or 0) >= 15), DETAIL, 7)
-    seen, on = set(), {s for g in out["games"] for l in g["st"] if l for s in l}
+    seen, wait, on = set(), {}, {s for g in out["games"] for l in g["st"] if l for s in l}
     for club, t in sorted(teams.items()):
-        done = {s["anyGame"]["date"] for p in t["players"] for s in detail.get(p["slug"], {}).get("gameStats") or [] if s and s.get("anyGame")}; past = [g for g in t["games"] if g[0] in done]      # els que ja tenen estadístiques
-        out["clubs"][club] = [t["name"], t["color"], t["picture"], past[0][0] if past else None]; coming, last = [], ts(past[0][0]) if past else None
+        done = {s["anyGame"]["date"] for p in t["players"] for s in detail.get(p["slug"], {}).get("gameStats") or [] if s and s.get("anyGame") and over(s["anyGame"], now)}; past = [g for g in t["games"] if g[0] in done]      # els que ja tenen estadístiques
+        out["clubs"][club] = [t["name"], t["color"], t["picture"], past[0][0] if past else None]; coming, last = [], max((ts(d) for d in [g[0] for g in past[:1]] + [g["date"] for g in t["near"]] if ts(d) <= now), default=None)
         for g in (g for g in games if club in (g["teams"][0][0], g["teams"][1][0])): coming.append((CUP.get(g["league"], 0), (g["t"] - last).total_seconds() / 86400 if last else 7)); last = g["t"]
+        for g in t["near"]:                                          # should_run() fa refer les dades quan s'acaben. Un d'acabat s'hi queda fins que n'arriben les estadístiques, 4 hores com a molt
+            ago = (now - ts(g["date"])).total_seconds() / 3600
+            if -24 < ago < (12 if g["statusTyped"] != "played" else 4 if g["date"] not in done else -24): wait[g["id"].split(":")[-1]] = g["date"]
         for p in t["players"]:
             if not (p["lastFortySo5Appearances"] or p["lastFiveSo5Appearances"] or p["slug"] in on): continue      # no juga mai
             d = detail.get(p["slug"], {}); q = person(p, club, d, lived(d, past), coming, cal, now)
             if q and q["s"] not in seen: seen.add(q["s"]); out["players"].append(q)
+    out["wait"] = sorted(wait.items(), key=lambda x: (x[1], x[0]))
     if KEY:
         try: out["past"], out["acts"] = matches(out["players"]), list(ACTS.values())
         except ApiError as e:                                      # només és el detall de les notes: sense això, l'app funciona igual
@@ -321,6 +329,8 @@ def should_run(live, now):
         for g in near:
             f = fresh.get(g["id"])
             if f and [f["homeFormation"]["startingLineupAvailable"], f["awayFormation"]["startingLineupAvailable"]] != [x is not None for x in g["st"]]: return True, "han sortit onzes nous", False
+    late = [i for i, t in live.get("wait") or [] if dt.timedelta(minutes=PLAY_MIN) < now - ts(t) < dt.timedelta(hours=12)]
+    if late and (n := sum(g["statusTyped"] == "played" for g in games_by_id(late, "statusTyped", 40).values())): return True, f"partits acabats: {n}", False
     if cards >= CARDS_H and hours > 2: return True, "toca repassar la col·lecció", True
     if age >= (MAX_AGE_H if hours < 15 else 12): return True, f"les dades tenen {age:.0f} hores", False
     return False, "res de nou", False

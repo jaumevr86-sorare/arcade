@@ -65,7 +65,7 @@ def main():
     ways = {"totes sempre": lambda t, j, p, left: j, "totes, i una a partir de 440": lambda t, j, p, left: 1 if t > 3 and left else j, "segons els partits que queden": lambda t, j, p, left: int(np.argmax(spend(worth(left, pace), t, j, p)))}
     for name, rule in ways.items():
         a, b = runs(rule, days, games, said, was); print(f"{name:32} cops que passa cada nivell en 10 dies: " + "  ".join(f"{T}: {x:.2f} ({y:.2f} de veritat)" for T, x, y in zip(LEVELS, a, b)))
-    cal["level"] = {T: round(cal.get("level", {}).get(str(T), 0) + move[T], 2) for T in LEVELS}; cal["pace"] = pace      # els resultats ja portaven la correcció que hi havia
+    cal["level"] = {T: round(move[T], 2) for T in LEVELS}; cal["pace"] = pace      # els resultats de prova.js no porten cap correcció
     with open(sys.argv[3], "w", encoding="utf-8") as f: json.dump(cal, f, indent=1)
 
 if __name__ == "__main__": main()

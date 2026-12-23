@@ -8,7 +8,8 @@ Cadascú hi posa el seu usuari de Sorare i veu les quatre millors alineacions am
 
 ## Què fa sola
 
-- **Cada 15 minuts, de les 10 a les 22 h** (hora d'hivern) mira si han sortit onzes oficials. Si n'hi ha de nous, torna a baixar les dades i publica la pàgina.
+- **Cada 15 minuts, de les 10 a la 1 h** (hora d'hivern) mira si han sortit onzes oficials o si s'ha acabat algun partit de qualsevol dels clubs, també de copa. Si hi ha res de nou, torna a baixar les dades i publica la pàgina: la forma, les notes i qui sol sortir de titular ja compten per als partits que venen.
+- **Cada nit aprèn.** Baixa els partits del dia, i les notes corregides dels últims quatre, i refà els pesos del model. Només els canvia si encerten més que els d'ara en partits que cap dels dos havia vist, i per comparar-los en calen 30 de nous: moltes nits no canvia res. Què ha decidit cada nit és a [Actions → Aprèn](../../actions/workflows/apren.yml).
 - **L'hora abans de cada partit**, l'app oberta demana els onzes al servidor cada mig minut.
 - **Durant els partits**, cada minut llegeix els punts de les alineacions que has marcat com a enviades. Cinc minuts després de l'últim xiulet, igual que Sorare, puja el nivell o treu la vida i ho apunta a l'historial. Si més tard Sorare corregeix els punts d'una que no hi havia arribat, també ho té en compte.
 - **Les cartes** es llegeixen de Sorare el primer cop que algú hi entra, i després cada sis hores.
@@ -51,10 +52,10 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 | `api/` | El servidor, a Vercel: cartes de cada usuari, onzes i punts al moment i fitxes dels jugadors |
 | `arcade.py` | Baixa de Sorare els partits, els onzes i les mitjanes dels jugadors |
 | `comprova.js` | Prova les alineacions amb les dades noves abans de publicar-les |
-| `calibration.json` | Pesos i dispersió del model, calculats amb 2.894 partits reals |
+| `calibration.json` | Pesos i dispersió del model, apresos dels partits reals. `fins` diu fins quin partit ha après cada part |
 | `collection.csv`, `usuari.txt` | Les cartes i l'usuari públic de Sorare |
-| `eines/` | Programes per tornar a calibrar: `partits.py` baixa els partits, `calibra.py` mesura qui surt de titular i quants punts fa, i `parelles.py` com van juntes les notes d'un partit. `prova.py` i `prova.js` comproven el model amb jornades passades, i `vides.py` en treu quant s'ha de corregir el percentatge de cada nivell i què se'n sol passar segons els partits que hi ha |
-| `.github/workflows/update.yml` | L'horari i els passos de l'actualització |
+| `eines/` | Programes per tornar a calibrar: `partits.py` baixa els partits, `calibra.py` mesura qui surt de titular i quants punts fa, i `parelles.py` com van juntes les notes d'un partit. `prova.py` i `prova.js` comproven el model amb jornades passades, i `vides.py` en treu quant s'ha de corregir el percentatge de cada nivell i què se'n sol passar segons els partits que hi ha. `apren.py` ho fa tot sol cada nit i decideix si els pesos nous són millors |
+| `.github/workflows/` | L'horari i els passos de l'actualització (`update.yml`) i de l'aprenentatge de cada nit (`apren.yml`) |
 
 ## Com tria
 
