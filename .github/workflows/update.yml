@@ -78,7 +78,7 @@ jobs:
         name: Marca la versió, perquè el mòbil no barregi fitxers nous i vells
         run: |
           V=$(git log -1 --abbrev=7 --format=%h -- docs)      # només canvia quan canvia la pàgina, no amb cada recompte de dades
-          sed -i -E "s/(href|src)=\"(app\.css|engine\.js|app\.js)\"/\1=\"\2?v=$V\"/; s/<html lang=\"ca\"/& data-v=\"$(git log -1 --format=%cI -- docs)\"/" docs/index.html
+          sed -i -E "s/(href|src)=\"(app\.css|engine\.js|text\.js|app\.js)\"/\1=\"\2?v=$V\"/; s/<html lang=\"ca\"/& data-v=\"$(git log -1 --format=%cI -- docs)\"/" docs/index.html
           sed -i "1s/^{/{\"app\":\"$V\",/" docs/data.json      # la pàgina oberta compara versions i es recarrega sola
           grep -c "?v=" docs/index.html && grep "data-v=" docs/index.html && head -c 60 docs/data.json
       - if: steps.dades.outputs.publica == 'si'
