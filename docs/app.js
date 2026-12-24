@@ -6,19 +6,20 @@ const API = window.ARCADE_API || "https://arcade-alpha-eight.vercel.app/api/", V
 // ---------- Idioma ----------
 // Els textos s'escriuen aquí en català, amb tr davant, i les traduccions són a text.js. El que va darrere de ¦ només distingeix dos textos iguals que es tradueixen diferent.
 // «arcade5-idioma»: el que s'ha triat a mà, o "auto": el primer idioma del dispositiu que tinguem i, si no n'hi ha cap, anglès. Qui ja feia servir l'app abans que n'hi hagués la continua veient en català
-const TONGUES = { ca: "Català", es: "Español", en: "English" }, LANG = (() => {
+const TONGUES = { ca: "Català", es: "Español", en: "English", fr: "Français" }, LANG = (() => {
   let v = null, old = false; try { v = JSON.parse(localStorage.getItem("arcade5-idioma")); old = !!(JSON.parse(localStorage.getItem("arcade5")) || {}).user; if (!v) localStorage.setItem("arcade5-idioma", JSON.stringify(v = old ? "ca" : "auto")); } catch (e) {}
   return TONGUES[v] ? v : (navigator.languages || [navigator.language || ""]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => TONGUES[x]) || "en";
-})(), LOC = { ca: "ca-ES", es: "es-ES", en: "en-GB" }[LANG], WORDS = LANG === "ca" ? null : window.ARCADE_TEXT[LANG];
+})(), LOC = { ca: "ca-ES", es: "es-ES", en: "en-GB", fr: "fr-FR" }[LANG], WORDS = LANG === "ca" ? null : window.ARCADE_TEXT[LANG];
 const trs = (k, v = []) => { const [, a, core, z] = /^(\s*)([^]*?)(\s*)$/.exec(k), w = WORDS && WORDS[core]; return a + (w ?? core.replace(/¦.*$/, "")).replace(/\{(\d)\}/g, (_, i) => v[i] ?? "") + z; };      // d'una cadena que ja ve feta, com els motius del motor
-const tr = (l, ...v) => trs(l.reduce((a, x, i) => a + "{" + (i - 1) + "}" + x), v);
+const elide = s => s.replace(/jusqu'à (?=à |aujourd)/g, "jusqu'").replace(/\bde (?=aujourd|[AÀEÉIOU][\wà-ÿ])/g, "d'");      // francès: «jusqu'à 17:15», «d'aujourd'hui», «d'Everton»
+const tr = (l, ...v) => { const s = trs(l.reduce((a, x, i) => a + "{" + (i - 1) + "}" + x), v); return LANG === "fr" ? elide(s) : s; };
 document.documentElement.lang = LANG;
 if (WORDS) { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeType === 3) { if (n.nodeValue.trim() && !n.parentElement.closest("script")) n.nodeValue = trs(n.nodeValue); } else if (n.hasAttribute("aria-label")) n.setAttribute("aria-label", trs(n.getAttribute("aria-label"))); }
 const ONE = { GK: tr`Porter`, DEF: tr`Defensa`, MID: tr`Mig`, FWD: tr`Davanter`, EX: tr`5è home` }, MANY = { GK: tr`Porters`, DEF: tr`Defenses`, MID: tr`Migs`, FWD: tr`Davanters`, EX: tr`5è home` }, ORDER = ["GK", "DEF", "MID", "FWD", "EX"];
 const $ = id => document.getElementById(id), app = $("app"), dlg = $("dlg"), sh = dlg.firstElementChild;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = x => x > 0 && x < .01 ? "<1%" : x > .99 && x < 1 ? ">99%" : Math.round(x * 100) + "%";
-const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), clip = (x, a, b) => Math.min(b, Math.max(a, x)), join = l => l.join(", ").replace(/, ([^,]*)$/, { ca: " i $1", es: " y $1", en: " and $1" }[LANG]).replace(/ y (?=h?i(?![aeo]))/i, LANG === "es" ? " e " : "$&"), sum = l => l.reduce((a, b) => a + b, 0);
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), clip = (x, a, b) => Math.min(b, Math.max(a, x)), join = l => l.join(", ").replace(/, ([^,]*)$/, { ca: " i $1", es: " y $1", en: " and $1", fr: " et $1" }[LANG]).replace(/ y (?=h?i(?![aeo]))/i, LANG === "es" ? " e " : "$&"), sum = l => l.reduce((a, b) => a + b, 0);
 const local = (t, o) => new Date(t).toLocaleString(LOC, o), hour = t => local(t, { hour: "2-digit", minute: "2-digit" }), ymd = t => local(t, { year: "numeric", month: "2-digit", day: "2-digit" });
 const TODAY = tr`avui`, near = t => ymd(t) === ymd(Date.now()) ? TODAY : ymd(t) === ymd(Date.now() + DAY) ? tr`demà` : "", wd = t => local(t, { weekday: "short" }), dayShort = t => near(t) || `${wd(t)} ${local(t, { day: "numeric" })}`;
 const one_ = t => /^0?1:/.test(hour(t)), at = t => one_(t) ? tr`a la ${hour(t)}` : tr`a les ${hour(t)}`, dels = t => one_(t) ? tr`de la ${hour(t)}` : tr`de les ${hour(t)}`, dayLong = t => near(t) || local(t, { weekday: "long" }) + " " + local(t, { day: "numeric" }), when = t => `${dayLong(t)} ${at(t)}`;
@@ -288,7 +289,7 @@ function checkSent() {
 
 // ---------- Pantalla ----------
 // Capçalera: quant falta perquè surtin els pròxims onzes o, si ja han sortit, perquè es tanqui l'alineació; i les vides
-const inFor = ms => { const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} d ${h % 24} h` : h ? tr`${h} h ${m % 60} min` : tr`${m} min`; }, firstOf = t => Math.min(...t.i.map(i => P[i].t));
+const inFor = ms => { const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? tr`${d} d ${h % 24} h` : h ? tr`${h} h ${m % 60} min` : tr`${m} min`; }, firstOf = t => Math.min(...t.i.map(i => P[i].t));
 function head() {
   const plan = planOf(), done = t => (plan[t.k] || {}).sent && t.i.every(i => sure(P[i]) || P[i].t - firstOf(t) > D.params.window * MIN), l = T4.filter(z => z.t && !done(z.t)).map(z => firstOf(z.t)), first = l.length ? Math.min(...l) : 0, xi = first - D.params.xi_min * MIN, now = Date.now(), soon = first && now >= xi, live = inPlay();
   const [a, b, c] = first ? soon ? [tr`per tancar`, inFor(first - now), at(first)] : [tr`per als onzes`, inFor(xi - now), `${near(xi) === TODAY ? "" : dayShort(xi) + " "}${at(xi)}`] : live.length ? Math.max(...live.map(x => x.until)) > now ? [tr`fi dels partits`, at(Math.max(...live.map(x => x.until))), ""] : [tr`falten els punts`, tr`Acabats`, ""] : ["", "", ""];
