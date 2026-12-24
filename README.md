@@ -53,7 +53,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 | Fitxer | Què hi ha |
 | --- | --- |
 | `docs/` | La pàgina: `index.html`, `app.css`, `app.js`, el motor `engine.js`, el seu fil de càlcul `worker.js`, el logo (`logo.svg` i `pilota.svg`), lletra, fum i icones |
-| `api/` | El servidor, a Vercel: cartes de cada usuari, onzes i punts al moment i fitxes dels jugadors; `sync.mjs` guarda el que comparteixen els dispositius enllaçats |
+| `api/` | El servidor, a Vercel: cartes de cada usuari, onzes i punts al moment i fitxes dels jugadors; `sync.mjs` guarda el que comparteixen els dispositius enllaçats; `resultats.mjs` desa les alineacions acabades de tothom, sense noms, i `resum.mjs` diu quantes n'han passat i quantes n'esperava l'app |
 | `arcade.py` | Baixa de Sorare els partits, els onzes i les mitjanes dels jugadors |
 | `comprova.js` | Prova les alineacions amb les dades noves abans de publicar-les |
 | `calibration.json` | Pesos i dispersió del model, apresos dels partits reals. `fins` diu fins quin partit ha après cada part |
