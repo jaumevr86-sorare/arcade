@@ -517,9 +517,9 @@ document.addEventListener("keydown", () => cut(), true); document.addEventListen
 // Els que han d'entrar es posen abans, gairebé invisibles: així Safari ja els té pintats i no hi ha cap instant sense jugadors
 const soon = new Map();
 function ahead(l) { for (const x of l) if (!figs.has(x.s) && !soon.has(x.s)) { const el = document.createElement("div"), img = portrait(); el.className = "fig in soon"; el.dataset.c = x.col; el.style.setProperty("--c", x.col); el.style.setProperty("--way", 1); img.onload = () => soon.has(x.s) || requestAnimationFrame(() => el.classList.remove("in")); photo(img, x.f, 665); el.append(img); $("cast").append(el); soon.set(x.s, el); } }
-// Enviar: el botó s'omple, es dibuixa el ✓, s'encén el de la pestanya i passa a la següent
+// Enviar: el botó s'omple, es dibuixa el ✓, s'encén el de la pestanya i, al cap de 2 segons, passa a la següent
 function stamp(next, on) {
-  roll(1 / .3, async f => {
+  roll(2.17, async f => {
     const b = $("sent"); f.move_(b, [{ scale: 1 }, { scale: .98, offset: .35 }, { scale: 1 }], 230);
     const s = f.add('<span class="sweep" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Enviada</span>', b); f.move_(s, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], 340, 60, MID); f.move_(s.querySelector("path"), [{ strokeDashoffset: 20 }, { strokeDashoffset: 0 }], 200, 340);
     await f.wait(360); f.show(); const tag = $("tiles").children[cur].querySelector(".tag"); if (tag) f.move_(tag, [{ scale: .5, opacity: 0 }, { scale: 1, opacity: 1 }], 260); if (!f.move) { await f.wait(200); f.move_(s, [{ opacity: 1 }, { opacity: 0 }], 160); return f.wait(160); }
