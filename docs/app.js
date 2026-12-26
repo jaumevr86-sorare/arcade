@@ -1024,10 +1024,17 @@ document.addEventListener("click", async e => {
 [$("stage"), dlg].forEach(el => el.addEventListener("click", () => {}));      // sense un oient propi, l'iPhone no envia el clic quan es toca la foto o fora d'una finestra
 document.addEventListener("input", e => { if (e.target.id === "find") { term = e.target.value; list(); } });
 document.addEventListener("keydown", e => { if (dlg.open || !$("hello").hidden || e.target.tagName === "INPUT") return; if (e.key === "ArrowLeft") go(cur - 1); if (e.key === "ArrowRight") go(cur + 1); if (e.key === "Escape") pick ? closePick() : openAll(); });
-// El selector d'hores es toca o s'arrossega
+// El selector d'hores: un toc net va a l'hora tocada, i arrossegar només compta si comença a la bola i va de costat. Fer scroll per sobre no el mou
 {
-  const el = $("hours"); let down = false; const move = e => { const r = el.getBoundingClientRect(); look(HOURS[clip(Math.floor((e.clientX - r.left) / r.width * HOURS.length), 0, HOURS.length - 1)]); };
-  el.addEventListener("pointerdown", e => { down = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} move(e); }); el.addEventListener("pointermove", e => down && move(e)); ["pointerup", "pointercancel"].forEach(k => el.addEventListener(k, () => down = false));
+  const el = $("hours"), STEP = .6; let d = null, rolled = 0; addEventListener("scroll", () => rolled = Date.now(), { passive: true });
+  const at = x => { const r = el.getBoundingClientRect(); return (x - r.left) / r.width * HOURS.length; };
+  el.addEventListener("pointerdown", e => { const n = HOURS.indexOf(state.hours), off = Date.now() - rolled < 200; d = !e.isPrimary || off ? null : { x: e.clientX, y: e.clientY, n, now: n, ball: Math.abs(at(e.clientX) - n - .5) < .75, drag: false, far: false }; });
+  el.addEventListener("pointermove", e => {
+    if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.hypot(dx, dy) > 9) d.far = true;
+    if (!d.drag) { if (!d.ball || Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 2) return; d.drag = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} }
+    const k = d.n + at(e.clientX) - at(d.x); if (Math.abs(k - d.now) >= STEP) { d.now = clip(Math.round(k), 0, HOURS.length - 1); look(HOURS[d.now]); }
+  });
+  el.addEventListener("pointerup", e => { if (d && !d.drag && !d.far) look(HOURS[clip(Math.floor(at(e.clientX)), 0, HOURS.length - 1)]); d = null; }); el.addEventListener("pointercancel", () => d = null);
   el.addEventListener("keydown", e => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); look(HOURS[clip(HOURS.indexOf(state.hours) + d, 0, HOURS.length - 1)]); });
 }
 let wide = innerWidth; addEventListener("resize", () => { fit($("names")); smoke.redraw(); if (wide !== innerWidth) { wide = innerWidth; leave(); } if (small.matches && !pick) centre(here); }); document.fonts.addEventListener("loadingdone", () => fit($("names")));
