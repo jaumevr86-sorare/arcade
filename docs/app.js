@@ -151,12 +151,14 @@ function busy(T) {
   for (const k in state.plans) if (+k !== T) state.plans[k].forEach(x => x && x.sent && add(x));
   return u;
 }
+const later_ = (p, on) => P.some(x => x.s === p.s && on.has(x.g) && startOf(x.g) < startOf(p.g));
 function question(ids, T) {
   const key = ids.join(" ") + "|" + T; if (memo.has(key)) return memo.get(key);
   // Una alineació enviada i els jugadors que has posat tu es queden encara que canviïs els partits que mires
   const games = openSlots().filter(s => ids.includes(s.id)).flatMap(openGames), on = new Set(games), plan = planOf(T), used = busy(T), get = x => x ? Object.entries(x.pins).map(([s, g]) => idx(s, g)).filter(i => i !== undefined && startOf(P[i].g) > Date.now() && (x.sent || (x.hand || {})[P[i].s] || on.has(P[i].g))) : [];
   const pins = Array.from({ length: LIVES }, (_, k) => get(plan[k])), caps = pins.map((l, k) => l.find(i => plan[k] && P[i].s === capOf(plan[k])) ?? -1), keep = new Set(pins.flat()), out = new Set();
-  P.forEach(p => { if (on.has(p.g) && !keep.has(p.i) && (state.out[p.s] || (used.get(p.s) || 0) >= p.b.length)) out.add(p.i); });
+  // Amb dos partits a la vista, cada jugador surt només amb el més pròxim
+  P.forEach(p => { if (on.has(p.g) && !keep.has(p.i) && (later_(p, on) || state.out[p.s] || (used.get(p.s) || 0) >= p.b.length)) out.add(p.i); });
   const pl = E.pool(games, { out, keep }); keep.forEach(i => pl.includes(i) || pl.push(i)); const q = { pl, target: T, n: LIVES, busy: [...used], pins, caps }, r = { q, key: JSON.stringify(q), games }; memo.set(key, r); return r;
 }
 const answer = (ids, T) => solved.get(question(ids, T).key) || null;
@@ -645,7 +647,7 @@ function closePick() { pick = null; document.body.classList.remove("edit"); stag
 // Tots els teus jugadors que hi poden anar, de més a menys punts esperats
 function rivals() {
   const t = view().t, old = P[pick.i], allow = pick.slot === "EX" ? ["DEF", "MID", "FWD"] : [old.p], on = new Set(question(SEL, state.target).games), mine = new Set(t.i.filter(i => i !== pick.i).map(i => P[i].s)), used = busy(state.target), held = p => p.i !== pick.i && planOf().filter((x, k) => x && x.sent && k !== t.k && x.pins[p.s]).length + (used.get(p.s) || 0) >= p.b.length;
-  return P.filter(p => (on.has(p.g) || p.i === pick.i) && allow.includes(p.p) && (p.i === pick.i || !mine.has(p.s))).map(p => { const u = p.i === pick.i ? t.w[t.i.indexOf(p.i)] : E.weight(p.i, Math.min(taken(p.s, t.k), p.b.length - 1)); return { p, w: u, pt: points(p.i, u), held: held(p), no: !!p.off || !!state.out[p.s] || held(p), full: p.i !== pick.i && taken(p.s, t.k) >= p.b.length }; }).sort((a, b) => a.no - b.no || b.pt - a.pt);
+  return P.filter(p => (on.has(p.g) && !later_(p, on) || p.i === pick.i) && allow.includes(p.p) && (p.i === pick.i || !mine.has(p.s))).map(p => { const u = p.i === pick.i ? t.w[t.i.indexOf(p.i)] : E.weight(p.i, Math.min(taken(p.s, t.k), p.b.length - 1)); return { p, w: u, pt: points(p.i, u), held: held(p), no: !!p.off || !!state.out[p.s] || held(p), full: p.i !== pick.i && taken(p.s, t.k) >= p.b.length }; }).sort((a, b) => a.no - b.no || b.pt - a.pt);
 }
 function swapped(t, a, b, w) { const i = t.i.map(z => z === a ? b : z), ws = t.i.map((z, k) => z === a ? w : t.w[k]); return { ...t, i, w: ws, cap: t.cap !== a && capOf(planOf()[t.k]) ? t.cap : E.captain(i) }; }
 function picker() {
