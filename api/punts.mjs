@@ -9,7 +9,7 @@ export default route(async ({ x }) => {
   const out = { g: {}, p: {} };
   for (const g of Object.values(d.football)) {
     if (!g) continue; const id = g.id.split(":").pop(), over = g.statusTyped === "played" || g.statusTyped === "cancelled"; out.g[id] = [g.statusTyped, g.minute, g.homeGoals, g.awayGoals];
-    games[id].forEach((s, n) => { const q = g["p" + n]; out.p[id + ":" + s] = [q ? Math.round(q.score * 10) / 10 : 0, q ? +(q.scoreStatus === "FINAL" || over && q.scoreStatus !== "PENDING" && q.scoreStatus !== "REVIEWING") : +over]; });
+    games[id].forEach((s, n) => { const q = g["p" + n]; out.p[id + ":" + s] = [q ? Math.round(q.score * 100) / 100 : 0, q ? +(q.scoreStatus === "FINAL" || over && q.scoreStatus !== "PENDING" && q.scoreStatus !== "REVIEWING") : +over]; });
   }
   return out;
 }, 30);
