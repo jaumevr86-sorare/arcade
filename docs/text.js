@@ -481,6 +481,10 @@ està sancionat | está sancionado | suspended | suspendu
 està lesionat | está lesionado | injured | blessé
 Totes | Todas | All | Toutes
 Fes canvis | Haz cambios | Edit | Modifier
+Per franges | Por franjas | In stages | Par créneaux
+Per pujar més d'un nivell el mateix dia: primer uns partits i, si passes, els següents. | Para subir más de un nivel el mismo día: primero unos partidos y, si pasas, los siguientes. | To climb more than one level in a day: play some games first and, if you pass, the next ones. | Pour monter de plus d'un niveau le même jour~: d'abord certains matchs et, si tu passes, les suivants.
+Sabràs si passes cap a les {0}. Llavors, tria {1}. | Sabrás si pasas hacia las {0}. Entonces, elige {1}. | You'll know if you passed at around {0}. Then pick {1}. | Tu sauras si tu passes vers {0}. Ensuite, choisis {1}.
+És l'última franja del dia. | Es la última franja del día. | This is the last stage of the day. | C'est le dernier créneau du jour.
 A quantes hores vista | A cuántas horas vista | How many hours ahead | Heures à l'avance
 Alineació proposada | Alineación propuesta | Suggested lineup | Compo proposée
 Canvia el jugador | Cambia el jugador | Swap the player | Changer le joueur

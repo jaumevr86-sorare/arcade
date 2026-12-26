@@ -121,6 +121,23 @@ const within = t => openSlots().filter(s => begins(s) <= t);
 function chosen() { const t = until(), l = openSlots().filter(s => begins(s) <= t ? !state.skip.includes(s.id) : state.extra.includes(s.id)); return l.length ? l : within(t); }
 const byHand = () => { const t = until(); return openSlots().some(s => begins(s) <= t ? state.skip.includes(s.id) : state.extra.includes(s.id)); };
 
+// Franges del primer dia amb partits: es juga la primera, se sap si has passat i encara ets a temps d'enviar la següent al nivell de dalt. De l'inici d'un partit fins que Sorare
+// el dona per bo passen unes dues hores, i deu minuts més per enviar. Es talla on els partits queden més repartits, i el que queda es torna a partir igual
+const RESULT = 130 * MIN, gamesIn = l => sum(l.map(s => openGames(s).length));
+function bands() {
+  const all = openSlots(), out = []; if (!all.length) return out; let l = all.filter(s => s.day === all[0].day);
+  while (l.length) {
+    const cut = l.map(s => { const a = l.filter(x => begins(x) <= begins(s)), b = l.filter(x => begins(x) >= Math.max(...openGames(s).map(startOf)) + RESULT); return { a, b, m: Math.min(gamesIn(a), gamesIn(b)) }; }).reduce((x, y) => y.m > x.m ? y : x);
+    if (!cut.m) { out.push(l); break; } out.push(cut.a); l = cut.b;
+  }
+  return out.length > 1 || within(until()).length > out.flat().length ? out : [];      // amb una de sola, per separar-la dels dies següents
+}
+const exactly = (l, ids) => l.length === ids.length && l.every(s => ids.includes(s.id)), bandNow = () => bands().findIndex(b => exactly(b, chosen().map(s => s.id)));
+function playBand(k) {
+  const b = bands()[k]; if (!b || bandNow() === k) return look(state.hours); const t = until(), ids = b.map(s => s.id);
+  state.skip = openSlots().filter(s => begins(s) <= t && !ids.includes(s.id)).map(s => s.id); state.extra = b.filter(s => begins(s) > t).map(s => s.id); touch(); render(1);
+}
+
 // ---------- Càlcul, en un fil a part ----------
 const planOf = (T = state.target) => state.plans[T] || [];
 const idx = (s, g) => AT.get(s + "|" + g), solved = new Map(), memo = new Map(), touch = () => memo.clear();
@@ -314,8 +331,11 @@ function hours() {
   const l = chosen(), a = begins(l[0]), z = begins(l.at(-1)), n = sum(l.map(s => openGames(s).length)), last = dayShort(z), el = $("hours");
   el.innerHTML = HOURS.map(h => `<i class="${h <= state.hours ? "on" : ""} ${h === state.hours ? "end" : h > 24 && inHours(h).length === inHours(h - 24).length ? "same" : ""}"><b>${h}${h === state.hours ? " h" : ""}</b></i>`).join("");
   el.style.setProperty("--f", (HOURS.indexOf(state.hours) + .5) / HOURS.length * 100 + "%"); el.setAttribute("aria-valuemin", 24); el.setAttribute("aria-valuemax", 168); el.setAttribute("aria-valuenow", state.hours); el.setAttribute("aria-valuetext", tr`${state.hours} hores, fins ${when(z)}`);
-  const from = dayShort(a), span = byHand() ? ` ${tr`${n > 1 ? tr`triats` : tr`triat`} per tu`}` : z === a ? `, ${from} ${at(a)}` : last === from ? tr`, ${from} de ${hour(a)} a ${hour(z)}` : `, ${tr`de ${from} a ${last}`.replace("de avui", "d'avui")}`;
+  const from = dayShort(a), span = byHand() && bandNow() < 0 ? ` ${tr`${n > 1 ? tr`triats` : tr`triat`} per tu`}` : z === a ? `, ${from} ${at(a)}` : last === from ? tr`, ${from} de ${hour(a)} a ${hour(z)}` : `, ${tr`de ${from} a ${last}`.replace("de avui", "d'avui")}`;
   $("when").innerHTML = `${n} ${n > 1 ? tr`partits` : tr`partit`}${span} <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>`; $("when").setAttribute("aria-label", tr`Partits que es fan servir: ${n}. Toca per triar-los`);
+  const B = bands(), k = bandNow(), range = b => { const x = hour(begins(b[0])), y = hour(begins(b.at(-1))); return x === y ? x : `${x}\u00a0–\u00a0${y}`; }; $("bands").hidden = !B.length; if (!B.length) return;
+  const last_ = k < 0 ? 0 : Math.max(...B[k].flatMap(openGames).map(startOf)), next = B[k + 1];
+  put($("bands"), `<h3>${tr`Per franges`}</h3><div role="group" aria-label="${tr`Per franges`}"><button data-band="-1" class="${byHand() ? "" : "on"}" aria-pressed="${!byHand()}">${tr`Tots`}</button>${B.map((b, j) => `<button data-band="${j}" class="${j === k ? "on" : ""}" aria-pressed="${j === k}">${range(b)}</button>`).join("")}</div>${B.length < 2 ? "" : `<p>${k < 0 ? tr`Per pujar més d'un nivell el mateix dia: primer uns partits i, si passes, els següents.` : next ? tr`Sabràs si passes cap a les ${hour(last_ + RESULT - 10 * MIN)}. Llavors, tria ${range(next)}.` : tr`És l'última franja del dia.`}</p>`}`);
 }
 let later = 0;
 function look(h) { if (h === state.hours && !byHand()) return; Object.assign(state, { hours: h, skip: [], extra: [] }); hours(); clearTimeout(later); later = setTimeout(() => { touch(); render(1); }, 120); }
@@ -970,7 +990,7 @@ document.addEventListener("click", async e => {
   if (q("[data-link]")) return openLink(); if (q("[data-code]")) return giveCode(); if (q("[data-unlink]")) { store.set("arcade5-lligam", null); return openLink(tr`Desenllaçat. Aquí es queda tot com està, però ja no es posa d'acord amb els altres.`); }
   if (q("#again")) return again_(); if (q("[data-update]")) { dlg.close(); scrollTo({ top: 0, behavior: still ? "auto" : "smooth" }); return update(); }
   // Partits que es fan servir
-  if (q("#when") || q("#clock")) return openWhen(); if (q("#hours")) return; if (b = q("[data-flip]")) return flip(b.dataset.flip.split(" ")); if (b = q("[data-look]")) return look(+b.dataset.look);
+  if (q("#when") || q("#clock")) return openWhen(); if (q("#hours")) return; if (b = q("[data-band]")) return +b.dataset.band < 0 ? look(state.hours) : playBand(+b.dataset.band); if (b = q("[data-flip]")) return flip(b.dataset.flip.split(" ")); if (b = q("[data-look]")) return look(+b.dataset.look);
   // Alineacions
   if (b = q("[data-go]")) return go(+b.dataset.go); if (b = q("[data-open]")) return openOne(b); if (q("#back")) return openAll();
   if (q("#others")) return openPick(team[0] && team[0].i);
