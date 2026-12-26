@@ -132,9 +132,12 @@ function bands() {
   }
   return out.length > 1 || within(until()).length > out.flat().length ? out : [];      // amb una de sola, per separar-la dels dies següents
 }
-const exactly = (l, ids) => l.length === ids.length && l.every(s => ids.includes(s.id)), bandNow = () => bands().findIndex(b => exactly(b, chosen().map(s => s.id)));
+const exactly = (l, ids) => l.length === ids.length && l.every(s => ids.includes(s.id));
+// Les franges marcades. Cap, si es fan servir tots els partits o si s'han triat d'un en un
+const bandsOn = () => { const c = byHand() ? chosen() : [], ids = c.map(s => s.id), B = bands(), on = B.map((_, k) => k).filter(k => B[k].every(s => ids.includes(s.id))); return exactly(on.flatMap(k => B[k]), ids) ? on : []; };
+// En tocar-ne una s'afegeix a les marcades o se'n treu
 function playBand(k) {
-  const b = bands()[k]; if (!b || bandNow() === k) return look(state.hours); const t = until(), ids = b.map(s => s.id);
+  const B = bands(), on = bandsOn(), now = on.includes(k) ? on.filter(x => x !== k) : [...on, k], b = now.flatMap(x => B[x] || []); if (!b.length) return look(state.hours); const t = until(), ids = b.map(s => s.id);
   state.skip = openSlots().filter(s => begins(s) <= t && !ids.includes(s.id)).map(s => s.id); state.extra = b.filter(s => begins(s) > t).map(s => s.id); touch(); render(1);
 }
 
@@ -331,11 +334,11 @@ function hours() {
   const l = chosen(), a = begins(l[0]), z = begins(l.at(-1)), n = sum(l.map(s => openGames(s).length)), last = dayShort(z), el = $("hours");
   el.innerHTML = HOURS.map(h => `<i class="${h <= state.hours ? "on" : ""} ${h === state.hours ? "end" : h > 24 && inHours(h).length === inHours(h - 24).length ? "same" : ""}"><b>${h}${h === state.hours ? " h" : ""}</b></i>`).join("");
   el.style.setProperty("--f", (HOURS.indexOf(state.hours) + .5) / HOURS.length * 100 + "%"); el.setAttribute("aria-valuemin", 24); el.setAttribute("aria-valuemax", 168); el.setAttribute("aria-valuenow", state.hours); el.setAttribute("aria-valuetext", tr`${state.hours} hores, fins ${when(z)}`);
-  const from = dayShort(a), span = byHand() && bandNow() < 0 ? ` ${tr`${n > 1 ? tr`triats` : tr`triat`} per tu`}` : z === a ? `, ${from} ${at(a)}` : last === from ? tr`, ${from} de ${hour(a)} a ${hour(z)}` : `, ${tr`de ${from} a ${last}`.replace("de avui", "d'avui")}`;
+  const from = dayShort(a), span = byHand() && !bandsOn().length ? ` ${tr`${n > 1 ? tr`triats` : tr`triat`} per tu`}` : z === a ? `, ${from} ${at(a)}` : last === from ? tr`, ${from} de ${hour(a)} a ${hour(z)}` : `, ${tr`de ${from} a ${last}`.replace("de avui", "d'avui")}`;
   $("when").innerHTML = `${n} ${n > 1 ? tr`partits` : tr`partit`}${span} <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>`; $("when").setAttribute("aria-label", tr`Partits que es fan servir: ${n}. Toca per triar-los`);
-  const B = bands(), k = bandNow(), range = b => { const x = hour(begins(b[0])), y = hour(begins(b.at(-1))); return x === y ? x : `${x}\u00a0–\u00a0${y}`; }; $("bands").hidden = !B.length; if (!B.length) return;
+  const B = bands(), on = bandsOn(), k = on.length ? Math.max(...on) : -1, range = b => { const x = hour(begins(b[0])), y = hour(begins(b.at(-1))); return x === y ? x : `${x}\u00a0–\u00a0${y}`; }; $("bands").hidden = !B.length; if (!B.length) return;
   const last_ = k < 0 ? 0 : Math.max(...B[k].flatMap(openGames).map(startOf)), next = B[k + 1];
-  put($("bands"), `<h3>${tr`Per franges`}</h3><div role="group" aria-label="${tr`Per franges`}"><button data-band="-1" class="${byHand() ? "" : "on"}" aria-pressed="${!byHand()}">${tr`Tots`}</button>${B.map((b, j) => `<button data-band="${j}" class="${j === k ? "on" : ""}" aria-pressed="${j === k}">${range(b)}</button>`).join("")}</div>${B.length < 2 ? "" : `<p>${k < 0 ? tr`Per pujar més d'un nivell el mateix dia: primer uns partits i, si passes, els següents.` : next ? tr`Sabràs si passes cap a les ${hour(last_ + RESULT - 10 * MIN)}. Llavors, tria ${range(next)}.` : tr`És l'última franja del dia.`}</p>`}`);
+  put($("bands"), `<h3>${tr`Per franges`}</h3><div role="group" aria-label="${tr`Per franges`}"><button data-band="-1" class="${byHand() ? "" : "on"}" aria-pressed="${!byHand()}">${tr`Tots`}</button>${B.map((b, j) => `<button data-band="${j}" class="${on.includes(j) ? "on" : ""}" aria-pressed="${on.includes(j)}">${range(b)}</button>`).join("")}</div>${B.length < 2 ? "" : `<p>${k < 0 ? tr`Per pujar més d'un nivell el mateix dia: primer uns partits i, si passes, els següents.` : next ? tr`Sabràs si passes cap a les ${hour(last_ + RESULT - 10 * MIN)}. Llavors, tria ${range(next)}.` : tr`És l'última franja del dia.`}</p>`}`);
 }
 let later = 0;
 function look(h) { if (h === state.hours && !byHand()) return; Object.assign(state, { hours: h, skip: [], extra: [] }); hours(); clearTimeout(later); later = setTimeout(() => { touch(); render(1); }, 120); }
