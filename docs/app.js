@@ -138,7 +138,7 @@ function question(ids, T) {
   const games = openSlots().filter(s => ids.includes(s.id)).flatMap(openGames), on = new Set(games), plan = planOf(T), used = busy(T), get = x => x ? Object.entries(x.pins).map(([s, g]) => idx(s, g)).filter(i => i !== undefined && startOf(P[i].g) > Date.now() && (x.sent || (x.hand || {})[P[i].s] || on.has(P[i].g))) : [];
   const pins = Array.from({ length: LIVES }, (_, k) => get(plan[k])), caps = pins.map((l, k) => l.find(i => plan[k] && P[i].s === capOf(plan[k])) ?? -1), keep = new Set(pins.flat()), out = new Set();
   // Amb dos partits a la vista, cada jugador surt només amb el més pròxim
-  P.forEach(p => { if (on.has(p.g) && !keep.has(p.i) && (later_(p, on) || state.out[p.s] || (used.get(p.s) || 0) >= p.b.length)) out.add(p.i); });
+  P.forEach(p => { if (on.has(p.g) && !keep.has(p.i) && (later_(p, on) || gone(p) || (used.get(p.s) || 0) >= p.b.length)) out.add(p.i); });
   const pl = E.pool(games, { out, keep }); keep.forEach(i => pl.includes(i) || pl.push(i)); const q = { pl, target: T, n: LIVES, busy: [...used], pins, caps }, r = { q, key: JSON.stringify(q), games }; memo.set(key, r); return r;
 }
 const answer = (ids, T) => solved.get(question(ids, T).key) || null;
@@ -205,6 +205,8 @@ function pin(x, p) {                        // si no queden unitats, deixa d'est
   x.pins[p.s] = p.gid; const over = planOf().filter(y => y && y.pins[p.s]).length - p.b.length; if (over > 0) planOf().filter(y => y && y !== x && !y.sent && y.pins[p.s]).slice(0, over).forEach(y => unpin(y, p.s));
 }
 const edited = t => { const x = t && planOf()[t.k]; return !!x && !x.sent && !x.lost && t.i.some(i => x.pins[P[i].s] === P[i].gid); };
+// out: jugadors trets, i equips sencers amb una @ al davant
+const gone = p => !!(state.out[p.s] || state.out["@" + p.club]);
 const unpin = (x, s) => { delete x.pins[s]; delete x.hand[s]; if (x.cap === s) x.cap = null; };
 // Capità que no s'ha de tocar: el que s'ha triat a mà (star) o el d'una alineació que ja s'ha enviat. Si no n'hi ha, és el de més punts esperats sense boost
 const capOf = x => x && x.cap && (x.sent || x.was || x.star === x.cap) ? x.cap : null;
@@ -323,6 +325,9 @@ function games() {
   put($("times"), mine.map(d => `<div role="group" aria-label="${name(d)}">${mine.length > 1 ? `<b>${name(d)}</b>` : ""}<div>${pickers(d, of(d))}<p>${of(d).map(s => `<button data-time="${esc(s.id)}">${face(s)}</button>`).join("")}</p></div></div>`).join(""));
   for (const d of mine) { const x = of(d).filter(s => on.has(s.id)), a = $("times").querySelector(`[data-from="${d}"]`); if (a) { a.value = x[0].id; $("times").querySelector(`[data-to="${d}"]`).value = x.at(-1).id; } }
   const lit_ = (b, x) => { b.classList.toggle("on", x); b.setAttribute("aria-pressed", x); }; $("days").querySelectorAll("button").forEach(b => lit_(b, mine.includes(b.dataset.day))); $("times").querySelectorAll("button").forEach(b => lit_(b, on.has(b.dataset.time)));
+  // Els equips trets es veuen sempre, perquè no quedi cap fora sense saber-ho
+  const none = Object.keys(state.out).filter(k => k[0] === "@").map(k => [k, (P.find(p => "@" + p.club === k) || {}).team]).filter(x => x[1]);
+  put($("outs"), none.map(([k, n]) => `<button data-back="${esc(k)}" aria-label="${tr`Torna a posar ${esc(n)}`}">${tr`Sense ${esc(brief(n))}`} <span aria-hidden="true">✕</span></button>`).join(""));
   const count = l => sum(l.map(s => openGames(s).length)), n = count(l), m = count(all.filter(s => mine.includes(s.day))), end = Math.max(...l.flatMap(openGames).map(startOf)), day = of(mine.at(-1)), next = mine.length === 1 && day.find(s => begins(s) >= end + RESULT), split = !byHand() && day.some(s => begins(s) >= begins(day[0]) + RESULT);
   $("when").textContent = `${n < m ? tr`${n} de ${m} partits` : `${n} ${n > 1 ? tr`partits` : tr`partit`}`}. ${next ? tr`Sabràs si passes cap a les ${hour(end + RESULT - 10 * MIN)}. Llavors, tria ${hour(begins(next))}.` : split ? tr`Per pujar més d'un nivell el mateix dia, deixa només les primeres hores i, si passes, tria les següents.` : ""}`;
 }
@@ -631,7 +636,7 @@ function closePick() { pick = null; document.body.classList.remove("edit"); stag
 // Tots els teus jugadors que hi poden anar, de més a menys punts esperats
 function rivals() {
   const t = view().t, old = P[pick.i], allow = pick.slot === "EX" ? ["DEF", "MID", "FWD"] : [old.p], on = new Set(question(SEL, state.target).games), mine = new Set(t.i.filter(i => i !== pick.i).map(i => P[i].s)), used = busy(state.target), held = p => p.i !== pick.i && planOf().filter((x, k) => x && x.sent && k !== t.k && x.pins[p.s]).length + (used.get(p.s) || 0) >= p.b.length;
-  return P.filter(p => (on.has(p.g) && !later_(p, on) || p.i === pick.i) && allow.includes(p.p) && (p.i === pick.i || !mine.has(p.s))).map(p => { const u = p.i === pick.i ? t.w[t.i.indexOf(p.i)] : E.weight(p.i, Math.min(taken(p.s, t.k), p.b.length - 1)); return { p, w: u, pt: points(p.i, u), held: held(p), no: !!p.off || !!state.out[p.s] || held(p), full: p.i !== pick.i && taken(p.s, t.k) >= p.b.length }; }).sort((a, b) => a.no - b.no || b.pt - a.pt);
+  return P.filter(p => (on.has(p.g) && !later_(p, on) || p.i === pick.i) && allow.includes(p.p) && (p.i === pick.i || !mine.has(p.s))).map(p => { const u = p.i === pick.i ? t.w[t.i.indexOf(p.i)] : E.weight(p.i, Math.min(taken(p.s, t.k), p.b.length - 1)); return { p, w: u, pt: points(p.i, u), held: held(p), no: !!p.off || gone(p) || held(p), full: p.i !== pick.i && taken(p.s, t.k) >= p.b.length }; }).sort((a, b) => a.no - b.no || b.pt - a.pt);
 }
 function swapped(t, a, b, w) { const i = t.i.map(z => z === a ? b : z), ws = t.i.map((z, k) => z === a ? w : t.w[k]); return { ...t, i, w: ws, cap: t.cap !== a && capOf(planOf()[t.k]) ? t.cap : E.captain(i) }; }
 function picker() {
@@ -641,7 +646,7 @@ function picker() {
     box.slot = pick.slot + t.k; box.sent = !!sent; box.innerHTML = `<div class="ph"><h2></h2><button class="btn on" data-close><span>${tr`Fet`}</span></button></div><div class="acts"></div>${sent ? "" : `<div class="filt row ${pick.slot === "EX" ? "ex" : ""}"><input id="find" type="search" placeholder="${tr`Busca un jugador teu`}" aria-label="${tr`Busca un jugador teu`}" autocomplete="off">${pick.slot === "EX" ? ["", "DEF", "MID", "FWD"].map(k => `<button class="btn" data-filter="${k}"><span>${k ? MANY[k] : tr`Tots`}</span></button>`).join("") : ""}</div>`}${sent ? "" : `<div class="hd"><span></span><span>${tr`punts`}</span><span>${tr`passar`}</span></div>`}<div id="cands"></div>`; $("cands").scrollTop = 0;
   }
   box.querySelector("h2").textContent = tr`${pick.slot === "EX" ? tr`5è home` : MANY[p.p]}: ara, ${short(p)}`;
-  box.querySelector(".acts").innerHTML = sent ? `<p class="mut">${tr`Aquesta alineació està marcada com a enviada. Desmarca-la per canviar-la.`}</p>` : `<button class="btn ${t.cap === p.i ? "go" : ""}" data-cap="${p.i}" aria-pressed="${t.cap === p.i}"><span>${t.cap === p.i ? tr`És el capità` : tr`Capità`}</span></button><button class="btn" data-out="${esc(p.s)}"><span>${tr`No el vull`}</span></button>${own ? `<button class="btn" data-undo><span>${tr`Refés-la`}</span></button>` : ""}<button class="btn" data-card="${p.i}"><span>${tr`Fitxa`}</span></button>`;
+  box.querySelector(".acts").innerHTML = sent ? `<p class="mut">${tr`Aquesta alineació està marcada com a enviada. Desmarca-la per canviar-la.`}</p>` : `<button class="btn ${t.cap === p.i ? "go" : ""}" data-cap="${p.i}" aria-pressed="${t.cap === p.i}"><span>${t.cap === p.i ? tr`És el capità` : tr`Capità`}</span></button><button class="btn" data-out="${esc(p.s)}"><span>${tr`No el vull`}</span></button><button class="btn" data-out="@${esc(p.club)}"><span>${tr`Sense ${esc(brief(p.team))}`}</span></button>${own ? `<button class="btn" data-undo><span>${tr`Refés-la`}</span></button>` : ""}<button class="btn" data-card="${p.i}"><span>${tr`Fitxa`}</span></button>`;
   if (sent) { $("cands").innerHTML = ""; return; } box.querySelector(".hd").firstElementChild.textContent = t.cap === p.i ? tr`Boost sumat, sense el +50% de capità` : tr`Boost ja sumat als punts`;
   if (!ranked) ranked = rivals(); box.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("on", b.dataset.filter === filter)); list();
 }
@@ -649,8 +654,8 @@ const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCas
 function list() {
   const t = view().t, l = ranked.filter(c => (!filter || c.p.p === filter) && (!term || plain(c.p.n + " " + c.p.team).includes(plain(term)))).slice(0, 60), dayed = new Set(l.map(c => dayShort(c.p.t))).size > 1, job = list.job = Symbol();
   $("cands").innerHTML = l.map(({ p, w, pt, no, full, held }) => {
-    const now = p.i === pick.i, other = full && R.list.findIndex(z => z.k !== t.k && z.i.some(i => P[i].s === p.s)) + 1, [c, say] = state.out[p.s] ? ["bad", tr`Tret. Toca per tornar-lo`] : held ? ["", tr`Ja el tens enviat`] : other ? ["", tr`És a la ${other}`] : status(p, true, dayed);
-    return `<button class="card ${now ? "now" : ""} ${no ? "no" : ""}" style="--g:${glow(p.club)}" data-p="${p.i}" ${state.out[p.s] ? `data-back="${esc(p.s)}"` : now || p.off || held ? "data-info" : `data-swap="${p.i}"`} aria-label="${tr`${esc(p.n)}, ${esc(p.team)} contra ${esc(p.opp)}, ${Math.round(pt)} punts esperats, ${boost(w)}${said5(p)}`}"><span class="im">${pic(p)}</span><span class="tx"><b>${esc(short(p))}</b><small>${tr`${esc(brief(p.team))} vs ${esc(brief(p.opp))}`}</small><span class="lo"><small class="${c}">${say}</small>${no ? "" : mini(p)}</span></span><span class="pt">${p.off ? "–" : Math.round(pt)}<small>${boost(w)}</small></span><span class="q" data-q="${p.i}">${no ? "" : now ? pct(t.p) : "…"}</span></button>`;
+    const now = p.i === pick.i, other = full && R.list.findIndex(z => z.k !== t.k && z.i.some(i => P[i].s === p.s)) + 1, [c, say] = state.out["@" + p.club] ? ["bad", tr`Equip tret. Toca per tornar-lo`] : state.out[p.s] ? ["bad", tr`Tret. Toca per tornar-lo`] : held ? ["", tr`Ja el tens enviat`] : other ? ["", tr`És a la ${other}`] : status(p, true, dayed);
+    return `<button class="card ${now ? "now" : ""} ${no ? "no" : ""}" style="--g:${glow(p.club)}" data-p="${p.i}" ${gone(p) ? `data-back="${esc(state.out["@" + p.club] ? "@" + p.club : p.s)}"` : now || p.off || held ? "data-info" : `data-swap="${p.i}"`} aria-label="${tr`${esc(p.n)}, ${esc(p.team)} contra ${esc(p.opp)}, ${Math.round(pt)} punts esperats, ${boost(w)}${said5(p)}`}"><span class="im">${pic(p)}</span><span class="tx"><b>${esc(short(p))}</b><small>${tr`${esc(brief(p.team))} vs ${esc(brief(p.opp))}`}</small><span class="lo"><small class="${c}">${say}</small>${no ? "" : mini(p)}</span></span><span class="pt">${p.off ? "–" : Math.round(pt)}<small>${boost(w)}</small></span><span class="q" data-q="${p.i}">${no ? "" : now ? pct(t.p) : "…"}</span></button>`;
   }).join("") || `<p class="mut">${tr`No tens cap jugador així en aquests partits.`}</p>${filter || term ? `<button class="btn" data-clear><span>${tr`Mostra'ls tots`}</span></button>` : ""}`; load($("cands"));
   // Què passaria amb cadascun, sense aturar la pantalla
   const todo = l.filter(c => !c.no && c.p.i !== pick.i), step = () => { if (list.job !== job || !pick) return; const t0 = performance.now(); while (todo.length && performance.now() - t0 < 14) { const c = todo.shift(), q = c.q ??= score(swapped(t, pick.i, c.p.i, c.w)).p, el = $("cands").querySelector(`[data-q="${c.p.i}"]`); if (el) { el.textContent = pct(q); el.className = "q " + (q > t.p + .004 ? "good" : q < t.p - .004 ? "bad" : ""); } } if (todo.length) setTimeout(step, 0); }; setTimeout(step, 30);
@@ -995,7 +1000,7 @@ document.addEventListener("click", async e => {
   if (q("[data-undo]")) { const k = view().t.k; planOf()[k] = null; ranked = null; touch(); return render(1); }
   // Canviar un jugador
   if (b = q("[data-cap]")) { const t = view().t, x = freeze({ ...t, cap: +b.dataset.cap }); x.star = x.cap; x.lost = null; const n = { ...t, cap: +b.dataset.cap }; Object.assign(n, score(n)); R = { ...R, list: R.list.map(z => z === t ? n : z) }; T4 = T4.map(z => z.t === t ? { t: n } : z); touch(); return render(1); }
-  if (b = q("[data-out]")) { state.out[b.dataset.out] = 1; planOf().forEach(x => x && !x.sent && unpin(x, b.dataset.out)); touch(); return render(1); }
+  if (b = q("[data-out]")) { const o = b.dataset.out, l = P.filter(p => o === p.s || o === "@" + p.club).map(p => p.s); state.out[o] = 1; planOf().forEach(x => x && !x.sent && l.forEach(s => unpin(x, s))); touch(); return render(1); }
   if (b = q("[data-back]")) { delete state.out[b.dataset.back]; touch(); ranked = null; return render(); }
   if (b = q("[data-filter]")) { filter = b.dataset.filter; $("cands").scrollTop = 0; return picker(); }
   if (q("[data-clear]")) { filter = term = $("find").value = ""; return picker(); }

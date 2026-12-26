@@ -187,6 +187,9 @@ passar | pasar | pass | passer
 Aquesta alineació està marcada com a enviada. Desmarca-la per canviar-la. | Esta alineación está marcada como enviada. Desmárcala para cambiarla. | This lineup is marked as submitted. Unmark it to change it. | Cette compo est marquée comme envoyée. Démarque-la pour la modifier.
 Fes-lo capità | Hazlo capitán | Make captain | Nommer capitaine
 És el capità | Es el capitán | Is captain | Est capitaine
+Sense {0} | Sin {0} | No {0} | Sans {0}
+Equip tret. Toca per tornar-lo | Equipo quitado. Toca para recuperarlo | Team excluded. Tap to bring back | Équipe exclue. Touche pour la remettre
+Torna a posar {0} | Vuelve a poner {0} | Bring back {0} | Remettre {0}
 No el vull | No lo quiero | Exclude | Exclure
 Refés-la | Rehazla | Redo | Refaire
 Boost sumat, sense el +50% de capità | Boost sumado, sin el +50% de capitán | Boost included, without the +50% for captain | Boost inclus, sans le +50% de capitaine
