@@ -196,6 +196,7 @@ punts | puntos | points | points
 passar | pasar | pass | passer
 {0}: ara, {1} | {0}: ahora, {1} | {0}: now, {1} | {0} (actuel~: {1})
 Aquesta alineació està marcada com a enviada. Desmarca-la per canviar-la. | Esta alineación está marcada como enviada. Desmárcala para cambiarla. | This lineup is marked as submitted. Unmark it to change it. | Cette compo est marquée comme envoyée. Démarque-la pour la modifier.
+Fes-lo capità | Hazlo capitán | Make captain | Nommer capitaine
 És el capità | Es el capitán | Is captain | Est capitaine
 No el vull | No lo quiero | Exclude | Exclure
 Refés-la | Rehazla | Redo | Refaire

@@ -136,7 +136,7 @@ p{margin:0 0 10px}h1,h2,h3{font:italic 800 24px/1.1 var(--num);margin:0}
 .line .nm{font:italic 800 25px/31px var(--num)}.line .tm,.line .vs{font-size:14px;line-height:19px}.line .tm span,.line .vs{color:var(--mut)}.line .vs b{margin-left:5px;font-weight:600}.line .good{color:var(--ok)}.line .bad{color:var(--warn)}
 .line .pt{font:italic 800 40px/1 var(--num);text-align:right}.line .pt small{display:block;margin-top:6px;font:400 12px/15px Kanit;color:var(--mut)}.line.cap .pt,.line.cap .k b{color:var(--gold)}
 .last{grid-column:1/-1;margin-top:12px}.last p{display:flex;justify-content:space-between;margin:0 0 4px;font-size:14px;line-height:22px;color:var(--mut)}.last strong{font-weight:600;color:#fff}.last b{font-weight:600}
-.do{grid-column:1/-1;display:flex;gap:10px;margin-top:16px}.do .btn{flex:1}
+.do{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.do .btn{flex:1}.do [data-cap]{flex-basis:100%}
 
 @media(max-width:1023px){
 .hr i{display:none}#names{padding-top:8px}#names :is(.tm,.ln,.bo){display:none}#names .fm{--p:10px;--w:4px;--h:22px;--t:0px;margin-top:4px}#names :is(.fm b,.old,.ic,.op){display:none}.edit #names :is(.pt,.fm){display:none}.who:not(.now) .nm{color:#d5d5de}
