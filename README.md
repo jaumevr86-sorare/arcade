@@ -11,7 +11,7 @@ Cadascú hi posa el seu usuari de Sorare i veu les quatre millors alineacions am
 - **Cada 15 minuts, de les 10 a la 1 h** (hora d'hivern) mira si han sortit onzes oficials o si s'ha acabat algun partit de qualsevol dels clubs, també de copa. Si hi ha res de nou, torna a baixar les dades i publica la pàgina: la forma, les notes i qui sol sortir de titular ja compten per als partits que venen.
 - **Cada nit aprèn.** Baixa els partits del dia, i les notes corregides dels últims quatre, i refà els pesos del model. Només els canvia si encerten més que els d'ara en partits que cap dels dos havia vist, i per comparar-los en calen 30 de nous: moltes nits no canvia res. Què ha decidit cada nit és a [Actions → Aprèn](../../actions/workflows/apren.yml).
 - **L'hora abans de cada partit**, l'app oberta demana els onzes al servidor cada mig minut.
-- **Durant els partits**, cada minut llegeix els punts de les alineacions que has marcat com a enviades. Cinc minuts després de l'últim xiulet, igual que Sorare, puja el nivell o treu la vida i ho apunta a l'historial. Si més tard Sorare corregeix els punts d'una que no hi havia arribat, també ho té en compte.
+- **Les alineacions enviades** es llegeixen soles del perfil públic de Sorare (`api/nivell`), també el nivell, les vides i si han passat. **Durant els partits**, cada minut en llegeix els punts. Si Sorare no respon, l'app ho calcula sola: 5 minuts després de l'últim xiulet puja el nivell o treu la vida.
 - **Les cartes** es llegeixen de Sorare el primer cop que algú hi entra, i després cada sis hores.
 - Hi ha els partits dels pròxims set dies, agrupats en franges: partits que comencen amb menys de 45 minuts de diferència.
 
@@ -33,7 +33,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 - **«Reinicia»**, al costat de les hores, treu els canvis fets a mà i torna a calcular les quatre alineacions amb les dades més noves. Durant deu segons, el mateix botó ho desfà. Les enviades, el nivell, les vides i les hores no es toquen.
 - **Toca el nivell** per canviar-lo i dir quantes vides et queden.
 - **El logo** torna a l'inici. **El menú** de dalt a la dreta porta al nivell i les vides, a l'historial, al compte i a l'ajuda.
-- **Marca les alineacions que enviïs** amb «Ja l'he enviat». Si algú no surt a l'onze, l'app avisa i proposa el canvi. L'enviament es fa a Sorare: l'app no hi pot escriure.
+- **Envia les alineacions a Sorare** i torna a l'app: les reconeix soles. Si algú no surt a l'onze, l'app avisa i proposa el canvi. L'app no pot escriure a Sorare.
 - **La frase de baix** diu quantes n'has d'enviar avui. A partir de 400 sovint surt més a compte guardar vides per als dies amb molts partits.
 
 ## Actualitzar-la a mà
