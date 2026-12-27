@@ -130,9 +130,9 @@ function engine(data) {
     const V = [0, 1].map(k => { const v = new Float64Array(n * n); for (let a = 0; a < n; a++) for (let b = 0; b <= a; b++) if (players[pl[a]].g === players[pl[b]].g) { const x = sim(pl[a], !!k).raw, y = sim(pl[b], !!k).raw; let c = 0; for (let j = 0; j < HALF; j++) c += x[j] * y[j]; v[a * n + b] = v[b * n + a] = c / HALF - M[k][a] * M[k][b]; } return v; });
     const add = (u, i) => u.set(players[i].s, (u.get(players[i].s) || 0) + 1), teams = [], need = () => { const u = new Map(o.busy || []); teams.forEach(t => t && t.i.forEach(i => add(u, i))); return u; };
 
-    // Un davanter no va mai amb el porter o un defensa del rival: el que fa punts l'un els treu a l'altre. Només si els has posat tu tots dos, si no hi ha cap altra alineació possible
-    // o si tot surt d'un sol partit: allà prohibir-ho fa passar menys
-    const clash = (x, y) => { const p = players[x.i], q = players[y.i]; return p.g === q.g && p.h !== q.h && !(x.must && y.must) && (p.p === "FWD" ? q.p === "GK" || q.p === "DEF" : q.p === "FWD" && (p.p === "GK" || p.p === "DEF")); };
+    // Dos rivals no van mai a la mateixa alineació: el que fa punts l'un, sobretot un davanter o un mig, els treu al porter i als defenses de l'altre. Només si els has posat tu tots dos,
+    // si no hi ha cap altra alineació possible o si tot surt d'un sol partit: allà prohibir-ho fa passar menys
+    const clash = (x, y) => { const p = players[x.i], q = players[y.i]; return p.g === q.g && p.h !== q.h && !(x.must && y.must); };
     const many = pl.some(i => players[i].g !== players[pl[0]].g);
     // Les millors alineacions que es tanquen a l'hora lock, segons mitjana i variància: [marge fins a l'objectiu, porter, quatre de camp i capità].
     // swaps: comptant que en tancar-la canviaries els que no surten a l'onze
