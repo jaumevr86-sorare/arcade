@@ -212,6 +212,9 @@ function engine(data) {
       const t = best(k, open); if (!t) { if (pins.slice(k + 1).some(s => s.size)) { teams.push(null); continue; } break; }
       t.k = k; teams.push(t); const v = totals(t.plan, 0, true); open ||= new Uint8Array(HALF).fill(1); for (let j = 0; j < HALF; j++) if (v[j] >= T) open[j] = 0;
     }
+    // La 1 és la de més punts esperats, i així fins a l'última. Les que tens tocades o enviades no es mouen de lloc: s'ordenen les altres als llocs que queden
+    const pts = t => t.i.reduce((s, i, j) => s + Math.round(mean(i) * (t.w[j] + (i === t.cap ? CAP : 0))), 0), free = teams.map((_, k) => k).filter(k => teams[k] && !pins[k].size);
+    free.map(k => teams[k]).sort((a, b) => pts(b) - pts(a)).forEach((t, j) => { teams[t.k = free[j]] = t; });
     const list = teams.filter(Boolean); if (!list.length) return { list: [], all: [], then: [], missing: POS.filter(p => !pl.some(i => players[i].p === p && !out.has(i))) };
 
     // Probabilitats, amb la meitat dels partits simulats que no s'ha fet servir per triar. all[k]: que en passi almenys una de les k + 1 primeres, tal com estan;
