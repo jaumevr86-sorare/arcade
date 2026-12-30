@@ -34,7 +34,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 - **Toca el nivell** per canviar-lo i dir quantes vides et queden.
 - **El logo** torna a l'inici. **El menú** de dalt a la dreta porta al nivell i les vides, a l'historial, al compte i a l'ajuda.
 - **Envia les alineacions a Sorare** i torna a l'app: les reconeix soles. Si algú no surt a l'onze, l'app avisa i proposa el canvi. L'app no pot escriure a Sorare.
-- **La frase de baix** diu quantes n'has d'enviar avui i per a quins dies es guarden les altres vides. A partir de 400 sovint surt més a compte guardar-ne per als dies amb molts partits.
+- **La frase de baix** diu quantes n'has d'enviar avui i per a quins dies es guarden les altres vides. A partir de 400 sovint surt més a compte guardar-ne per als dies amb molts partits. A sota, el botó **«Combina»** porta a la millor manera de barrejar els dies de la setmana amb totes les vides que et queden, si dona més opcions.
 
 ## Actualitzar-la a mà
 

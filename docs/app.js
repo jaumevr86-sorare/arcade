@@ -155,11 +155,15 @@ function done(key, r) {
   running = null; solved.set(key, r); if (!SQ) return; if (key[0] === "+") { keepDay(key); if (!running && SEL.length && answer(SEL, state.target) && !(film && film.paint)) { coach(); strips(); } return pump(); }
   if (SEL.length && question(SEL, state.target).key === key) render(); else if (T4.length && !(film && film.paint)) coach(); if (dlg.open && sh.classList.contains("level-sheet")) openLevel(); pump();
 }
-// Primer el que es veu; després, què guanyaries mirant més dies: del primer fins a cada un dels altres
-const further = () => { if (byHand()) return []; const l = openSlots(), days = [...new Set(l.map(s => s.day))]; return days.slice(1).map((d, k) => l.filter(s => days.indexOf(s.day) <= k + 1)); }, idsOf = l => l.map(s => s.id);
+// Primer el que es veu; després, la millor manera de combinar dies: dels partits de tota la setmana se'n treuen els dies que fan servir les alineacions que pots enviar
+const idsOf = l => l.map(s => s.id), week = () => byHand() ? [] : idsOf(openSlots());
+function mixDays() {
+  const all = week(), r = all.length && left() ? answer(all, state.target) : null; if (!r || !r.list.length) return []; const l = openSlots(), used = new Set(r.list.slice(0, left()).flatMap(t => t.i.map(i => P[i].g)));
+  const days = new Set(l.filter(s => s.games.some(g => used.has(g))).map(s => s.day)); const best_ = l.filter(s => days.has(s.day)); return best_.every(s => SEL.includes(s.id)) ? [] : best_;
+}
 function pump() {
   if (running || !SEL.length || !state.target) return;
-  const jobs = [[SEL, state.target], ...(dlg.open && sh.classList.contains("level-sheet") ? LEVELS.map(T => [SEL, T]) : []), ...waiting().map(d => [d, state.target]), ...further().map(l => [idsOf(l), state.target])];
+  const jobs = [[SEL, state.target], ...(dlg.open && sh.classList.contains("level-sheet") ? LEVELS.map(T => [SEL, T]) : []), ...waiting().map(d => [d, state.target]), ...[week(), idsOf(mixDays())].filter(l => l.length).map(l => [l, state.target])];
   for (const [l, T] of jobs) { const q = typeof l === "string" ? alone(l, T) : question(l, T); if (!solved.has(q.key)) return run(q); }
 }
 function rebuild() {
@@ -201,7 +205,6 @@ const most = r => Math.min(left(), r.then.length), discount = (ids, r, T) => own
 function toSend(ids, r, T = state.target) {
   const m = most(r); return m ? best(spend(worth(forecast(daysAfter(ids), discount(ids, r, T))), LEVELS.indexOf(T), left(), n => r.then[Math.min(n, m) - 1]).slice(0, m + 1)) : 0;
 }
-const chance = ids => { const r = ids.length && answer(ids, state.target); return r ? upTo(r, toSend(ids, r) || 1) : null; };
 const sure = p => !!p.xi, points = (i, w = E.weight(i, 0)) => P[i].off ? 0 : E.mean(i) * w;
 const view = () => T4[cur] || null, mineAt = k => { const l = state.plans[state.target] ||= []; while (l.length <= k) l.push(null); return l[k] ||= { pins: {}, hand: {}, cap: null }; };
 // Els cinc d'una alineació amb el lloc de cadascú i la columna on surt: el capità, sempre al mig
@@ -593,17 +596,18 @@ function coach() {
   const only = n < Math.min(left(), R.list.length), odds = tr`${pct(q)} de passar`;
   // Quantes avui i per a quins dies es guarden les altres
   const spared = left() - n, days = only || !n ? saveFor(spared) : [], dayName = d => { const t = +new Date(d + "T12:00:00Z"); return near(t) || (t - Date.now() < 6 * DAY ? local(t, { weekday: "long" }) : dayLong(t)); }, rest = join(days.map(x => dayName(x.d))), all_ = Math.min(left(), R.list.length);
+  // La millor combinació de dies, encara que surti més a compte esperar: tu tries. Enviant totes les vides que queden
+  const mix = out ? [] : mixDays(), r_ = mix.length ? answer(idsOf(mix), state.target) : null, p_ = r_ ? upTo(r_, left()) : 0, on_ = [...new Set(mix.map(s => s.day))], many = r_ ? Math.min(left(), r_.list.length) : 0;
+  const mixed = r_ && p_ >= upTo(R, all_) + .02 ? `<div class="yn"><button class="btn" data-use="${esc(idsOf(mix).join(" "))}"><span>${on_.length > 1 ? tr`Combina ${join(on_.map(d => dayShort(begins(mix.find(s => s.day === d)))))}` : tr`Mira ${dayShort(begins(mix[0]))}`}: ${many > 1 ? tr`${pct(p_)} amb ${many}` : pct(p_)}</span></button></div>` : "";
   if (!n) {
     const top = days.map(x => [x.d, dayOdds(x.d) ? dayOdds(x.d).all[all_ - 1] : x.p(LEVELS.indexOf(state.target), all_)]).sort((a, b) => b[1] - a[1])[0], now = SEL.every(id => near(begins(openSlots().find(s => s.id === id))) === TODAY);
-    el.innerHTML = `<b>${now ? tr`Avui, cap.` : tr`Amb aquests partits, cap.`}</b> ${top ? `${spared > 1 ? tr`Guarda les ${spared} vides per a ${rest}.` : tr`Guarda la vida per a ${rest}.`} ${tr`${all_ > 1 ? tr`Si n'envies ${all_}` : tr`Si l'envies`}, ${pct(upTo(R, all_))} de passar; ${dayName(top[0])}, ${pct(top[1])}.`}` : tr`Guarda les vides.`}`; return;
+    el.innerHTML = `<b>${now ? tr`Avui, cap.` : tr`Amb aquests partits, cap.`}</b> ${top ? `${spared > 1 ? tr`Guarda les ${spared} vides per a ${rest}.` : tr`Guarda la vida per a ${rest}.`} ${tr`${all_ > 1 ? tr`Si n'envies ${all_}` : tr`Si l'envies`}, ${pct(upTo(R, all_))} de passar; ${dayName(top[0])}, ${pct(top[1])}.`}` : tr`Guarda les vides.`}${mixed}`; return;
   }
   const head = out === n ? `${n > 1 ? tr`Les ${n} enviades` : tr`Enviada`}: ${odds}` : out ? tr`Envia'n ${n - out} més: ${odds}` : only ? n > 1 ? tr`Envia només les ${n} primeres: ${odds}` : tr`Envia només la primera: ${odds}` : n > 1 ? tr`Envia les ${n}: ${odds}` : tr`Envia-la: ${odds}`;
   const mine = edited(t), first = t ? Math.min(...t.i.map(i => P[i].t)) : 0, late = t ? t.i.filter(i => P[i].t - first > 45 * MIN && !sure(P[i])).length : 0, shut = `${near(first) === TODAY ? "" : dayShort(first) + " "}${at(first)}`;
-  // Mirar més dies val la pena si hi guanyes prou
-  const more = q < .95 && !mine && !only && !byHand() ? further().map(l => [l, chance(idsOf(l)) || 0]).find(([, p]) => p >= q + .07 || p >= .02 && p >= q * 1.5) : null;
-  const tail = mine ? `${tr`L'has canviada tu.`} <button data-undo>${tr`Torna a la proposta`}</button>` : more ? `<button data-use="${esc(idsOf(more[0]).join(" "))}">${tr`Fins ${dayShort(begins(more[0].at(-1)))}`}</button> ${tr`tindries ${pct(more[1])}.`}`
+  const tail = mine ? `${tr`L'has canviada tu.`} <button data-undo>${tr`Torna a la proposta`}</button>`
     : t.i.every(i => sure(P[i])) ? tr`Onzes confirmats. Tanca ${shut}.` : late ? tr`Es tanca ${shut}, amb el primer partit.` : tr`Onzes ${near(first) === TODAY ? "" : dayShort(first - D.params.xi_min * MIN) + " "}${at(first - D.params.xi_min * MIN)}. Tanca ${at(first)}.`;
-  el.innerHTML = `<b>${head}.</b> ${only && !mine ? (days.length ? spared > 1 ? tr`Guarda les altres ${spared} vides per a ${rest}.` : tr`Guarda l'altra vida per a ${rest}.` : tr`Guarda les altres vides.`) + " " : ""}${tail}`;
+  el.innerHTML = `<b>${head}.</b> ${only && !mine ? (days.length ? spared > 1 ? tr`Guarda les altres ${spared} vides per a ${rest}.` : tr`Guarda l'altra vida per a ${rest}.` : tr`Guarda les altres vides.`) + " " : ""}${tail}${mine ? "" : mixed}`;
 }
 // ---------- Moments ----------
 // Enviar, nivell passat i vida perduda. Quan comencen, tot ja és desat: només tapen el canvi, i un toc els salta.

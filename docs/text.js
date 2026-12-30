@@ -154,6 +154,9 @@ Quan acabin els partits podràs tornar a enviar. | Cuando acaben los partidos po
 {0} de passar | {0} de pasar | {0} to pass | {0} de passer
 Mirant els dies que venen | Mirando los próximos días | Checking the coming days | On regarde les prochains jours
 Així sabràs quantes n'has d'enviar. | Así sabrás cuántas tienes que enviar. | So you know how many to submit. | Pour savoir combien en envoyer.
+Combina {0} | Combina {0} | Combine {0} | Combine {0}
+Mira {0} | Mira {0} | See {0} | Voir {0}
+{0} amb {1} | {0} con {1} | {0} with {1} | {0} avec {1}
 Avui, cap. | Hoy, ninguna. | None today. | Aucune aujourd'hui.
 Amb aquests partits, cap. | Con estos partidos, ninguna. | None with these games. | Aucune avec ces matchs.
 Guarda les {0} vides per a {1}. | Guarda las {0} vidas para {1}. | Save your {0} lives for {1}. | Garde tes {0} vies pour {1}.
@@ -173,7 +176,6 @@ Envia les {0}: {1} | Envía las {0}: {1} | Submit all {0}: {1} | Envoie les {0}~
 Envia-la: {0} | Envíala: {0} | Submit it: {0} | Envoie-la~: {0}
 L'has canviada tu. | La has cambiado tú. | You changed this one. | Tu l'as modifiée.
 Torna a la proposta | Vuelve a la propuesta | Back to the suggestion | Revenir à la proposition
-tindries {0}. | tendrías {0}. | you'd have {0}. | tu aurais {0}.
 Onzes confirmats. Tanca {0}. | Onces confirmados. Cierra {0}. | Starting XIs confirmed. Locks {0}. | Onze confirmés. Clôture {0}.
 Es tanca {0}, amb el primer partit. | Se cierra {0}, con el primer partido. | Locks {0}, with the first game. | Clôture {0}, avec le premier match.
 Onzes {0}{1}. Tanca {2}. | Onces {0}{1}. Cierra {2}. | Starting XIs {0}{1}. Locks {2}. | Onze {0}{1}. Clôture {2}.
@@ -488,7 +490,6 @@ Primera hora | Primera hora | First time | Première heure
 Última hora | Última hora | Last time | Dernière heure
 Quins partits | Qué partidos | Which games | Quels matchs
 Marca més hores o més dies. | Marca más horas o más días. | Pick more times or more days. | Choisis plus d'heures ou plus de jours.
-Fins {0} | Hasta {0} | Through {0} | Jusqu'à {0}
 Per pujar més d'un nivell el mateix dia, deixa només les primeres hores i, si passes, tria les següents. | Para subir más de un nivel el mismo día, deja solo las primeras horas y, si pasas, elige las siguientes. | To climb more than one level in a day, keep only the first times and, if you pass, pick the next ones. | Pour monter de plus d'un niveau le même jour, garde seulement les premières heures et, si tu passes, choisis les suivantes.
 Toca els dies que vols i, a sota, treu o torna a posar les hores. Una alineació pot barrejar jugadors de tots els partits marcats. | Toca los días que quieras y, debajo, quita o vuelve a poner las horas. Una alineación puede mezclar jugadores de todos los partidos marcados. | Tap the days you want and, below, remove or add back times. A lineup can mix players from any of the games you picked. | Touche les jours que tu veux et, en dessous, enlève ou remets les heures. Une compo peut mélanger des joueurs de tous les matchs choisis.
 Alineació proposada | Alineación propuesta | Suggested lineup | Compo proposée
