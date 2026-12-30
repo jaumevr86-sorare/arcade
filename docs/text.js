@@ -152,12 +152,20 @@ Falten jugadors{0}. | Faltan jugadores{0}. | Players missing{0}. | Il manque des
 Totes les vides són en joc. | Todas las vidas están en juego. | All your lives are in play. | Toutes tes vies sont en jeu.
 Quan acabin els partits podràs tornar a enviar. | Cuando acaben los partidos podrás volver a enviar. | You can submit again once the games finish. | Quand les matchs seront finis, tu pourras renvoyer des compos.
 {0} de passar | {0} de pasar | {0} to pass | {0} de passer
-Millor guardar les vides. | Mejor guardar las vidas. | Better save your lives. | Mieux vaut garder tes vies.
-Amb aquests partits{0} passaries un {1} de les vegades; {2}, amb {3} {4}, prop d'un {5}. | Con estos partidos{0} pasarías un {1} de las veces; {2}, con {3} {4}, cerca de un {5}. | With these games{0} you'd pass {1} of the time; {2}, with {3} {4}, close to {5}. | Avec ces matchs{0} tu passerais {1} du temps~; {2}, avec {3} {4}, environ {5}.
-, enviant-ne {0}, | , enviando {0}, | , submitting {0}, | , en en envoyant {0},
+Mirant els dies que venen | Mirando los próximos días | Checking the coming days | On regarde les prochains jours
+Així sabràs quantes n'has d'enviar. | Así sabrás cuántas tienes que enviar. | So you know how many to submit. | Pour savoir combien en envoyer.
+Avui, cap. | Hoy, ninguna. | None today. | Aucune aujourd'hui.
+Amb aquests partits, cap. | Con estos partidos, ninguna. | None with these games. | Aucune avec ces matchs.
+Guarda les {0} vides per a {1}. | Guarda las {0} vidas para {1}. | Save your {0} lives for {1}. | Garde tes {0} vies pour {1}.
+Guarda la vida per a {0}. | Guarda la vida para {0}. | Save your life for {0}. | Garde ta vie pour {0}.
+Guarda les vides. | Guarda las vidas. | Save your lives. | Garde tes vies.
+{0}, {1} de passar; {2}, {3}. | {0}, {1} de pasar; {2}, {3}. | {0}, {1} to pass; {2}, {3}. | {0}, {1} de passer~; {2}, {3}.
+Si n'envies {0} | Si envías {0} | If you submit {0} | Si tu en envoies {0}
+Si l'envies | Si la envías | If you submit it | Si tu l'envoies
+Guarda les altres {0} vides per a {1}. | Guarda las otras {0} vidas para {1}. | Save your other {0} lives for {1}. | Garde tes {0} autres vies pour {1}.
+Guarda l'altra vida per a {0}. | Guarda la otra vida para {0}. | Save your other life for {0}. | Garde ton autre vie pour {0}.
 Les {0} enviades | Las {0} enviadas | All {0} submitted | Les {0} envoyées
 Enviada | Enviada | Submitted | Envoyée
-Difícil: {0} | Difícil: {0} | Tough: {0} | Difficile~: {0}
 Envia'n {0} més: {1} | Envía {0} más: {1} | Submit {0} more: {1} | Envoies-en {0} de plus~: {1}
 Envia només les {0} primeres: {1} | Envía solo las {0} primeras: {1} | Submit only the first {0}: {1} | Envoie seulement les {0} premières~: {1}
 Envia només la primera: {0} | Envía solo la primera: {0} | Submit only the first: {0} | Envoie seulement la première~: {0}

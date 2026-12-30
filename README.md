@@ -34,7 +34,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 - **Toca el nivell** per canviar-lo i dir quantes vides et queden.
 - **El logo** torna a l'inici. **El menú** de dalt a la dreta porta al nivell i les vides, a l'historial, al compte i a l'ajuda.
 - **Envia les alineacions a Sorare** i torna a l'app: les reconeix soles. Si algú no surt a l'onze, l'app avisa i proposa el canvi. L'app no pot escriure a Sorare.
-- **La frase de baix** diu quantes n'has d'enviar avui. A partir de 400 sovint surt més a compte guardar vides per als dies amb molts partits.
+- **La frase de baix** diu quantes n'has d'enviar avui i per a quins dies es guarden les altres vides. A partir de 400 sovint surt més a compte guardar-ne per als dies amb molts partits.
 
 ## Actualitzar-la a mà
 
@@ -71,7 +71,7 @@ Els horaris de GitHub no són exactes: una actualització pot arribar uns minuts
 4. Simula 12.000 vegades cada partit. Amb la meitat tria les alineacions que passen més sovint i amb l'altra meitat, que no ha vist, calcula les probabilitats. Perquè l'atzar no hi compti, les notes de cada jugador es reparteixen per igual entre totes les simulacions i els partits, que són independents, es combinen tots contra tots: l'error que hi posa la simulació és d'una dècima de punt de mitjana (abans, prop d'un punt al nivell 300).
 5. Una alineació es tanca amb el primer partit, i llavors només se saben els onzes d'aquella hora. Els jugadors de partits posteriors hi entren amb el risc de no ser titulars.
 6. L'hora es tria comptant que, amb els onzes a la mà, canviaries els que no hi surtin. Els cinc que es proposen i el percentatge que es veu són de l'alineació tal com està.
-7. Quantes enviar-ne: una que falla costa una vida, i sense vides es torna al primer nivell. Es compara el que donarien avui amb el que donarien les mateixes vides els dies que queden de temporada.
+7. Quantes enviar-ne: una que falla costa una vida, i sense vides es torna al primer nivell. Es compara el que donarien avui amb el que donarien les mateixes vides els dies que queden de temporada, calculats amb les teves cartes o, si encara no se'n saben els partits, amb el que se'n sol passar.
 8. Fins a quatre alineacions alhora. Dins d'una mateixa alineació no repeteix mai cap jugador; en alineacions diferents, tantes vegades com unitats tinguis.
 
 Les fotos són les oficials de Sorare i es carreguen dels seus servidors. Aquest projecte no té cap relació amb Sorare.
