@@ -13,10 +13,11 @@ export function read(board) {
   const now = steps.find(x => !x[1]) || steps.at(-1), lost = now[2].filter(l => l.s === "FAILED").length, fell = !now[1] && lost >= LIVES ? now[0] : 0;
   return { T: fell ? steps[0][0] : now[0], lives: fell || now[1] ? LIVES : LIVES - lost, fell, steps };
 }
-export default route(async ({ u = "" }) => {
-  if (!SLUG.test(u)) throw new Problem(400, "Aquest nom d'usuari no és vàlid");
+export async function level(u) {
+  if (!SLUG.test(u || "")) throw new Problem(400, "Aquest nom d'usuari no és vàlid");
   const d = await ask(`query N($u: String!) { cardSet { currentSet(sport: FOOTBALL) { slug } } user(slug: $u) { slug setBoard(mode: CAREER, sport: FOOTBALL) { steps { target ... on CareerStep { myTask { aasmState ... on ThresholdPickerTask { taskLineups { id aasmState score
     taskAppearances { index position captain bonus score anyPlayer { slug displayName squaredPictureUrl activeClub { slug } } game { id date homeTeam { slug name } awayTeam { slug name } } } } } } } } } } }`, { u });
   if (!d.user) throw new Problem(404, "Sorare no té cap usuari amb aquest nom");
   return { u: d.user.slug, set: d.cardSet.currentSet?.slug || null, ...(read(d.user.setBoard) || { T: 0 }) };
-}, 15);
+}
+export default route(({ u = "" }) => level(u), 15);
