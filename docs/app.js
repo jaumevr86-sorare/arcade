@@ -255,7 +255,7 @@ function settle(x, ok) {
 // Els resultats acabats s'envien al servidor, sense el nom, per saber si els percentatges encerten; si Sorare els corregeix, es tornen a enviar, i si s'esborren de l'historial, també allà
 let telling = false;
 async function report() {
-  if (telling || !state.user || !D) return; const all = store.get("arcade5-resultats", {}), had = all[state.user] || {}, sign = e => `${e.ok}|${e.got}`, u = state.user;
+  if (telling || !state.user || !D) return; const all = store.get("arcade5-resultats", {}), had = all[state.user] || {}, sign = e => `${e.ok}|${e.got}|${(e.who.find(q => q.cap) || {}).n}`, u = state.user;
   const l = state.log.filter(e => e.got !== null && e.say != null && e.who.length === 5 && e.who.every(q => q.got !== null) && had[e.id] !== sign(e)).slice(0, 40), x = state.log.length < 300 ? Object.keys(had).filter(id => !state.log.some(e => e.id === id)).slice(0, 40) : []; if (!l.length && !x.length) return;
   telling = true; try { await post({ u, l: l.map(e => ({ id: e.id, T: e.T, at: e.at, ok: e.ok, got: e.got, say: e.say, who: e.who.map(q => ({ n: q.n, slot: q.slot, cap: q.cap, pt: q.pt, got: q.got })) })), x }, "resultats"); for (const e of l) had[e.id] = sign(e); for (const id of x) delete had[id]; all[u] = had; store.set("arcade5-resultats", all); } catch (e) {} telling = false;
 }
@@ -314,7 +314,7 @@ function heed(r) {
         const x = y || lineup(o, T); e = { id: `${T}-${ends(o.who)}-${o.key}`, T, at: o.at, say: y ? y.say : null, who: Object.values(x.who).map(q => ({ n: q.n, f: q.f, club: q.club, slot: q.slot, cap: q.cap, pt: Math.round(q.pt) })) }; while (state.log.some(z => z.id === e.id)) e.id += "+"; state.log.push(e); if (y) fresh.push(e);
         if (!ok) { e.lock = locks(Math.max(...o.who.map(a => +new Date(a.t)))); e.fix = o.who.map(a => [a.gid, a.s, a.w + (a.cap ? D.params.captain : 0)]); }
       } else if (e.ok !== ok) { if (ok) e.late = 1; fresh.push(e); }
-      Object.assign(e, { oid: o.id, ok, got: o.got }); e.who.forEach(q => { const a = o.who.find(a => a.n === q.n) || o.who.find(a => ORDER[a.k] === q.slot); q.got = Math.round(a.pt); }); if (ok || e.lock < now) forget(e);
+      Object.assign(e, { oid: o.id, ok, got: o.got }); e.who.forEach(q => { const a = o.who.find(a => a.n === q.n) || o.who.find(a => ORDER[a.k] === q.slot), c = D.params.captain; if (!!q.cap !== a.cap) { q.pt = Math.round(q.pt * (a.w + (a.cap ? c : 0)) / (a.w + (a.cap ? 0 : c))); q.cap = a.cap; } q.got = Math.round(a.pt); });      // el capità, el que es va enviar if (ok || e.lock < now) forget(e);
     }
     // De l'historial en surten les que l'app seguia i no es van enviar mai
     if (l.length) { const from = Math.min(...l.map(o => o.at)); state.log = state.log.filter(e => e.T !== T || e.ok === null || e.at < from || l.some(o => o.id === e.oid || !e.oid && o.key === fiveIn(e))); }
