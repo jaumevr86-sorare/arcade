@@ -30,8 +30,8 @@ function expected(par, pos, a, xg) {
 // [factor, motiu] per lesions i per sancions a la mateixa competició
 function available(q, g) {
   if ((q.x || []).some(c => !c || c === g.league)) return [0, "Sancionat"];
-  for (const [doubt, end] of q.i || []) { if (end && new Date(end) < new Date(g.t)) continue; return doubt ? [.5, "Dubte per lesió"] : [0, "Lesionat"]; }
-  return [1, ""];
+  const hurt = (q.i || []).filter(([, end]) => !end || new Date(end) >= new Date(g.t)); if (!hurt.length) return [1, ""];
+  return hurt.every(x => x[0]) ? [.5, "Dubte per lesió"] : [0, "Lesionat"];      // amb dues lesions, mana la que el deixa fora
 }
 // Franges: partits que comencen com a molt 45 minuts després del primer. Els onzes surten una hora abans: són els que es poden saber tots
 function slots(games, par) {
@@ -96,11 +96,13 @@ function engine(data) {
       return l.slice(Math.max(r, players[i].p === "GK" ? 0 : 1) + 1).filter(j => players[j].s !== players[i].s).slice(0, 3);
     })();
   }
+  // ids: els cinc de l'alineació. Qui ja hi és no pot entrar pel que no surt: els seus punts s'hi comptarien dos cops
+  const spare = (i, ids = []) => chain(i).filter(j => !ids.some(k => players[k].s === players[j].s));
   // known: juga quan es tanca l'alineació, o poc després. Llavors se'n sabrà l'onze a temps de canviar-lo i es compta amb el canvi
-  function sim(i, known) {
-    const p = players[i], swap = known && !p.xi && p.ps < 1; return sims[i + (swap ? "+" : "")] ||= (() => {
+  function sim(i, known, ids) {
+    const p = players[i], swap = known && !p.xi && p.ps < 1, subs = swap ? spare(i, ids) : []; return sims[i + (swap ? "+" + subs.join() : "")] ||= (() => {
       const { raw, on } = draw(i); let v = raw;
-      if (swap) { v = raw.slice(); const l = chain(i).map(j => [draw(j), weight(j, 0) / weight(i, 0)]); for (let k = 0; k < N; k++) if (!on[k]) for (const [d, w] of l) if (d.on[k]) { v[k] = d.raw[k] * w; break; } }
+      if (swap) { v = raw.slice(); const l = subs.map(j => [draw(j), weight(j, 0) / weight(i, 0)]); for (let k = 0; k < N; k++) if (!on[k]) for (const [d, w] of l) if (d.on[k]) { v[k] = d.raw[k] * w; break; } }
       let s = 0; for (let k = 0; k < N; k++) s += v[k]; return { raw: v, mean: s / N };
     })();
   }
@@ -191,7 +193,7 @@ function engine(data) {
         let b = null; const near = [];
         for (const [, ...l] of go(t, TOP, KEEP, swaps)) {
           const x = { i: l.slice(0, 5).map(c => c.i), w: l.slice(0, 5).map(c => c.w), cap: l[5].i }, key = [...x.i].sort((a, b) => a - b).join() + "/" + x.cap + swaps; if (seen.has(key)) continue; seen.add(key);
-          const lock = lockOf(x.i), [r0, r1, r2, r3, r4] = x.i.map(i => sim(i, swaps && known(i, lock)).raw), [w0, w1, w2, w3, w4] = x.w.map((w, j) => w + (x.i[j] === x.cap ? CAP : 0)); x.hit = 0; x.lock = lock;
+          const lock = lockOf(x.i), [r0, r1, r2, r3, r4] = x.i.map(i => sim(i, swaps && known(i, lock), x.i).raw), [w0, w1, w2, w3, w4] = x.w.map((w, j) => w + (x.i[j] === x.cap ? CAP : 0)); x.hit = 0; x.lock = lock;
           for (let j = 0; j < HALF; j++) if ((!open || open[j]) && w0 * r0[j] + w1 * r1[j] + w2 * r2[j] + w3 * r3[j] + w4 * r4[j] >= T) x.hit++;
           near.push(x);
         }
@@ -244,8 +246,8 @@ function engine(data) {
   function chance(t, T, from = HALF, swaps = false) {
     const lock = lockOf(t.i), groups = [];
     const one = t.i.map((i, k) => {
-      const swap = swaps && known(i, lock) && !players[i].xi && players[i].ps < 1, w = t.w[k] + (i === t.cap ? CAP : 0), x = sim(i, swap).raw.subarray(from, from + HALF);
-      return { x, w, key: [i, w, from, swap].join(), on: new Set([players[i].g, ...(swap ? chain(i).map(j => players[j].g) : [])]) };
+      const swap = swaps && known(i, lock) && !players[i].xi && players[i].ps < 1, w = t.w[k] + (i === t.cap ? CAP : 0), subs = swap ? spare(i, t.i) : [], x = sim(i, swap, t.i).raw.subarray(from, from + HALF);
+      return { x, w, key: [i, w, from, swap, ...subs].join(), on: new Set([players[i].g, ...subs.map(j => players[j].g)]) };
     });
     for (const o of one) { const g = { on: o.on, l: [o] }; for (let q = groups.length - 1; q >= 0; q--) if ([...g.on].some(x => groups[q].on.has(x))) { const z = groups.splice(q, 1)[0]; g.l.push(...z.l); g.on = new Set([...g.on, ...z.on]); } groups.push(g); }
     let n = 0, e = 0; const [a, b, c, d, f] = one, A = a.x, B = b.x, C = c.x, D = d.x, F = f.x;
@@ -262,7 +264,7 @@ function engine(data) {
   // Suma de l'alineació, tal com està, en cada partit simulat. from: la meitat que es fa servir; per defecte, la que no serveix per triar. swaps: amb els canvis que faries en tancar-la
   function totals(t, from = HALF, swaps = false) {
     const v = new Float32Array(HALF), lock = lockOf(t.i);
-    t.i.forEach((i, k) => { const x = sim(i, swaps && known(i, lock)).raw, w = t.w[k] + (i === t.cap ? CAP : 0); for (let j = 0; j < HALF; j++) v[j] += w * x[from + j]; });
+    t.i.forEach((i, k) => { const x = sim(i, swaps && known(i, lock), t.i).raw, w = t.w[k] + (i === t.cap ? CAP : 0); for (let j = 0; j < HALF; j++) v[j] += w * x[from + j]; });
     return v;
   }
   // Lloc de cadascú: GK, DEF, MID, FWD i EX, el 5è home. El capità sempre surt a la seva posició

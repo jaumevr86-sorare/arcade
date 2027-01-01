@@ -145,14 +145,14 @@ const answer = (ids, T) => solved.get(question(ids, T).key) || null;
 // Un dia dels que venen, tot sol i amb les teves cartes, sense res del que ja has enviat o triat: serveix per saber si val més esperar-s'hi
 function alone(day, T) {
   const key = "+" + day + "|" + T; if (memo.has(key)) return memo.get(key); const games = openSlots().filter(s => s.day === day).flatMap(openGames), on = new Set(games), out = new Set(P.filter(p => on.has(p.g) && (gone(p) || later_(p, on))).map(p => p.i)), none = Array.from({ length: LIVES }, () => []);
-  const q = { pl: E.pool(games, { out, keep: new Set() }), target: T, n: LIVES, busy: [], pins: none, caps: none.map(() => -1) }, r = { q, key: "+" + JSON.stringify(q), games }; memo.set(key, r); return r;
+  const q = { pl: E.pool(games, { out, keep: new Set() }), target: T, n: LIVES, busy: [], pins: none, caps: none.map(() => -1) }, r = { q, key: key + JSON.stringify(q), games, day, T }; memo.set(key, r); return r;
 }
 function run(job) {
   running = job; if (worker) return worker.postMessage({ key: job.key, q: job.q });
   setTimeout(() => done(job.key, E.plan(job.q)), 20);
 }
 function done(key, r) {
-  running = null; solved.set(key, r); if (!SQ) return; if (key[0] === "+") { keepDay(key); if (!running && SEL.length && answer(SEL, state.target) && !(film && film.paint)) { coach(); strips(); } return pump(); }
+  const job = running; if (!job || job.key !== key) return; running = null; solved.set(key, r); if (!SQ) return; if (job.day) { keepDay(job, r); if (!running && SEL.length && answer(SEL, state.target) && !(film && film.paint)) { coach(); strips(); } return pump(); }
   if (SEL.length && question(SEL, state.target).key === key) render(); else if (T4.length && !(film && film.paint)) coach(); if (dlg.open && sh.classList.contains("level-sheet")) openLevel(); pump();
 }
 // Primer el que es veu; després, la millor manera de combinar dies: dels partits de tota la setmana se'n treuen els dies que fan servir les alineacions que pots enviar
@@ -163,13 +163,16 @@ function mixDays() {
 }
 function pump() {
   if (running || !SEL.length || !state.target) return;
-  const jobs = [[SEL, state.target], ...(dlg.open && sh.classList.contains("level-sheet") ? LEVELS.map(T => [SEL, T]) : []), ...waiting().map(d => [d, state.target]), ...[week(), idsOf(mixDays())].filter(l => l.length).map(l => [l, state.target])];
+  const jobs = [[SEL, state.target], ...(dlg.open && sh.classList.contains("level-sheet") ? LEVELS.map(T => [SEL, T]) : []), ...waiting().map(d => [d, state.target]), ...(planOf().some(x => x && x.sent) ? [] : [week(), idsOf(mixDays())]).filter(l => l.length).map(l => [l, state.target])];
   for (const [l, T] of jobs) { const q = typeof l === "string" ? alone(l, T) : question(l, T); if (!solved.has(q.key)) return run(q); }
 }
 function rebuild() {
-  if (!D || !MY) return; SQ = A.squad(D, MY.cards, LIVE); E = A.engine(SQ); solved.clear(); touch(); running = null;
+  if (!D || !MY) return; const old = P, now_ = i => old[i] && idx(old[i].s, old[i].gid); SQ = A.squad(D, MY.cards, LIVE); E = A.engine(SQ); solved.clear(); touch(); running = null;
   P = SQ.players.map((p, i) => { const g = SQ.games[p.g], [me, op] = p.h ? [g.h, g.a] : [g.a, g.h]; return { ...p, i, gid: g.id, t: +new Date(g.t), f: p.q.f, club: me[0], team: D.clubs[me[0]] ? D.clubs[me[0]][0] : me[1], opp: op[1] }; });
-  const first = D.players.filter(p => p.j[0] && p.j[0][0] > .5); owned = first.filter(p => MY.cards[p.s]).length / Math.max(1, first.length); AT = new Map(P.map(p => [p.s + "|" + p.gid, p.i])); if (worker) worker.terminate();
+  const first = D.players.filter(p => p.j[0] && p.j[0][0] > .5); owned = first.filter(p => MY.cards[p.s]).length / Math.max(1, first.length); AT = new Map(P.map(p => [p.s + "|" + p.gid, p.i]));
+  // Mentre no arriba el càlcul nou es veu el d'abans: cada jugador es busca a la llista nova, on pot tenir un altre lloc. Si algun ja no hi és, no es toca la pantalla fins que arribi
+  ranked = null; if (pick) pick.i = now_(pick.i) ?? -1; if (R) { const m = new Map(R.list.map(t => [t, { ...t, i: t.i.map(now_), cap: now_(t.cap) }])); if ([...m.values()].some(t => t.i.includes(undefined))) { R = null; T4 = []; } else { R = { ...R, list: [...m.values()] }; T4 = T4.map(z => z.t ? { t: m.get(z.t) } : z).filter(z => z.live || z.t); } }
+  if (worker) worker.terminate();
   try { worker = new Worker("worker.js" + ver); worker.onmessage = ({ data: m }) => running && running.key === m.key && done(m.key, m.r); worker.onerror = () => { worker = null; if (running) run(running); }; worker.postMessage({ squad: { games: SQ.games, params: SQ.params, players: SQ.players.map(({ q, ...p }) => p) } }); } catch (e) { worker = null; }
   checkSent();
 }
@@ -188,8 +191,8 @@ const spend = (v, t, j, p) => Array.from({ length: j + 1 }, (_, n) => n ? p(n) *
 const best = l => l.indexOf(Math.max(...l)), worths = {};
 // Els dies que venen amb els partits a la vista, i què hi passaries al teu nivell: { then, all }, amb 1, 2, 3 i 4 alineacions. Es desa, perquè en tornar a obrir l'app el consell no balli
 const waiting = () => { const l = new Set(openSlots().map(s => s.day)); return daysAfter(SEL).map(([d]) => d).filter(d => l.has(d)); }, four = l => Array.from({ length: LIVES }, (_, k) => l.length ? l[Math.min(k, l.length - 1)] : 0);
-let coming = null; const slotOf = d => [state.user, state.target, d].join("|"), dayOdds = d => (coming ||= store.get("arcade5-dies", {}))[slotOf(d)];
-function keepDay(key) { const d = waiting().find(d => alone(d, state.target).key === key), r = solved.get(key); if (!d) return; dayOdds(d); const now = openSlots()[0].day; for (const k in coming) if (k.split("|")[2] < now) delete coming[k]; coming[slotOf(d)] = { then: four(r.then), all: four(r.all) }; store.set("arcade5-dies", coming); }
+let coming = null; const slotOf = (d, T = state.target) => [state.user, T, d].join("|"), dayOdds = d => (coming ||= store.get("arcade5-dies", {}))[slotOf(d)];
+function keepDay({ day, T }, r) { dayOdds(day); const now = (openSlots()[0] || { day }).day; for (const k in coming) if (k.split("|")[2] < now) delete coming[k]; coming[slotOf(day, T)] = { then: four(r.then), all: four(r.all) }; store.set("arcade5-dies", coming); }
 // Què es passa cada dia, p(nivell, quantes): al teu nivell, el que hi passaries tu; als altres, el que se'n sol passar
 const forecast = (days, less) => days.map(([d, m]) => { const o = dayOdds(d), t0 = LEVELS.indexOf(state.target); return { d, m, p: (t, n) => o && t === t0 ? o.then[n - 1] : usual(t, n, m, less), key: m + "/" + less + (o ? "/" + t0 + ":" + o.then.map(x => x.toFixed(3)) : "") }; });
 // Valor de cada nivell i vides amb aquests dies per davant, de l'últim dia al primer
@@ -332,7 +335,8 @@ function heed(r) {
         const x = y || lineup(o, T); e = { id: `${T}-${ends(o.who)}-${o.key}`, T, at: o.at, say: y ? y.say : null, who: Object.values(x.who).map(q => ({ n: q.n, f: q.f, club: q.club, slot: q.slot, cap: q.cap, pt: Math.round(q.pt) })) }; while (state.log.some(z => z.id === e.id)) e.id += "+"; state.log.push(e); if (y) fresh.push(e);
         if (!ok) { e.lock = locks(Math.max(...o.who.map(a => +new Date(a.t)))); e.fix = o.who.map(a => [a.gid, a.s, a.w + (a.cap ? D.params.captain : 0)]); }
       } else if (e.ok !== ok) { if (ok) e.late = 1; fresh.push(e); }
-      Object.assign(e, { oid: o.id, ok, got: o.got }); e.who.forEach(q => { const a = o.who.find(a => a.n === q.n) || o.who.find(a => ORDER[a.k] === q.slot), c = D.params.captain; if (!!q.cap !== a.cap) { q.pt = Math.round(q.pt * (a.w + (a.cap ? c : 0)) / (a.w + (a.cap ? 0 : c))); q.cap = a.cap; } q.got = Math.round(a.pt); });      // el capità, el que es va enviar if (ok || e.lock < now) forget(e);
+      Object.assign(e, { oid: o.id, ok, got: o.got }); e.who.forEach(q => { const a = o.who.find(a => a.n === q.n) || o.who.find(a => ORDER[a.k] === q.slot), c = D.params.captain; if (!!q.cap !== a.cap) { q.pt = Math.round(q.pt * (a.w + (a.cap ? c : 0)) / (a.w + (a.cap ? 0 : c))); q.cap = a.cap; } q.got = Math.round(a.pt); });      // el capità, el que es va enviar
+      if (ok || e.lock < now) forget(e);
     }
     // De l'historial en surten les que l'app seguia i no es van enviar mai
     if (l.length) { const from = Math.min(...l.map(o => o.at)); state.log = state.log.filter(e => e.T !== T || e.ok === null || e.at < from || l.some(o => o.id === e.oid || !e.oid && o.key === fiveIn(e))); }
@@ -383,7 +387,7 @@ function head() {
 }
 function render(way = 0) {
   if (film && film.paint) { save(); if (SQ) pump(); return; }
-  stale();
+  stale(); owed = false;
   if (!SQ) return; if (feat && !free(!team.length)) feat = null; const first = !team.length, was = first ? null : feat; if (was) { feat = null; if (was.up && free()) return climb(was, way); }      // en obrir l'app encara no hi ha res pintat: primer entra com estava
   sweep(); const all = openSlots(); $("none").hidden = !!all.length; app.hidden = !all.length; if (!all.length) { $("none").innerHTML = nothing() + `<footer class="foot">${foot()}</footer>`; return; }
   if (alarm && !pick) { state.target = +alarm[0]; focus = alarm[1]; alarm = null; touch(); } SEL = chosen().map(s => s.id);
@@ -579,7 +583,7 @@ function summary() {
 const advised = () => Math.max(toSend(SEL, R), R.list.map(t => !!(planOf()[t.k] || {}).sent).lastIndexOf(true) + 1);
 // La frase que diu què has de fer ara
 function coach() {
-  const el = $("coach").firstElementChild, v = view(), plan = planOf(), gone = R.list.map(t => !!(plan[t.k] || {}).sent), n = advised(), q = upTo(R, n), out = gone.filter(Boolean).length, btn = $("sent"), t = v && v.t, x = t && plan[t.k]; $("coach").classList.remove("alert");
+  if (!R) return; const el = $("coach").firstElementChild, v = view(), plan = planOf(), gone = R.list.map(t => !!(plan[t.k] || {}).sent), n = advised(), q = upTo(R, n), out = gone.filter(Boolean).length, btn = $("sent"), t = v && v.t, x = t && plan[t.k]; $("coach").classList.remove("alert");
   btn.hidden = !t; if (t) { btn.classList.toggle("yes", !!x?.sent); btn.classList.toggle("on", !x?.sent && Date.now() >= firstOf(t) - D.params.xi_min * MIN); btn.firstElementChild.textContent = x?.sent ? tr`✓ Enviada` : tr`Ja l'he enviat`; btn.setAttribute("aria-pressed", !!x?.sent); btn.disabled = !!(x?.sent && x.oid && knows()); }
   const bad = R.list.map((t, k) => [t, plan[t.k]]).find(([, y]) => y && y.lost);
   if (bad) { const [t, y] = bad, now = t.i.filter(i => !y.pins[P[i].s]).map(i => esc(short(P[i]))), k = T4.findIndex(z => z.t === t) + 1; $("coach").classList.add("alert"); el.innerHTML = `<b>${tr`Alineació ${k}: ${join(y.lost.map(z => `${esc(z.n)} ${esc(trs(z.why))}`))}.`}</b> ${y.was ? tr`Canvia-ho a Sorare: posa-hi` : tr`Hi ha entrat`} ${join(now)}${y.lost.some(z => z.cap) ? tr`, amb ${esc(short(P[t.cap]))} de capità` : ""}${y.was && !y.oid ? tr`, i torna-la a marcar` : ""}.`; return; }
@@ -776,7 +780,7 @@ function openCard(i, day) {                 // day: el partit que s'ha de veure 
   const p = P[i], x = team.find(x => x.i === i), w = x ? x.w : E.weight(i, 0), q = p.q, now = view(), can = pick && now && now.t && !x && !p.off && ranked && ranked.some(c => c.p.i === i && !c.no);
   const raw = Float32Array.from(E.sim(i).raw).sort(), good = Math.round(raw[Math.floor(raw.length * .9)] * w);
   open(`<div class="face"><div class="fum" style="background-image:${fum(glow(p.club))}"></div>${pic(p, 665)}<div class="ttl"><h2>${esc(p.n)}</h2><p><b>${esc(p.team)}</b><br>${ONE[p.p]}<span id="age"></span><br>${p.h ? tr`A casa contra` : tr`Fora contra`} ${esc(brief(p.opp))}<br>${cap1(when(p.t))}</p></div></div>
-    <div class="k3"><div><b class="${x && x.cap ? "" : ""}">${p.off ? 0 : Math.round(points(i, w))}</b>${tr`punts esperats${x && x.cap ? tr`, ${Math.round(x.pt)} de capità` : ""}`}</div><div><b>${p.off ? "–" : good}</b>${tr`en un bon partit`}</div><div><b class="${sure(p) ? "good" : p.off ? "bad" : ""}">${sure(p) ? tr`Sí` : p.off ? tr`No` : pct(p.ps)}</b>${sure(p) ? tr`surt a l'onze` : p.off ? esc(trs(p.off)) : tr`de ser titular`}</div></div>
+    <div class="k3"><div><b>${p.off ? 0 : Math.round(points(i, w))}</b>${tr`punts esperats${x && x.cap ? tr`, ${Math.round(x.pt)} de capità` : ""}`}</div><div><b>${p.off ? "–" : good}</b>${tr`en un bon partit`}</div><div><b class="${sure(p) ? "good" : p.off ? "bad" : ""}">${sure(p) ? tr`Sí` : p.off ? tr`No` : pct(p.ps)}</b>${sure(p) ? tr`surt a l'onze` : p.off ? esc(trs(p.off)) : tr`de ser titular`}</div></div>
     ${can ? `<button class="btn on" style="width:100%;min-height:52px" data-put="${i}"><span>${tr`Posa'l a l'alineació`}</span></button>` : ""}
     <p class="mut" style="margin:12px 0 0">${tr`Tens ${p.b.length > 1 ? tr`${p.b.length} unitats` : tr`1 unitat`}${p.b.some(b => b) ? ` (${p.b.slice(0, 6).map(b => b ? `+${b}%` : tr`sense boost`).join(", ")}${p.b.length > 6 ? "…" : ""})` : ""}.${p.av && !p.off ? ` <span class="bad">${esc(trs(p.av))}.</span>` : ""}`}</p>
     <h3>${tr`D'on surten els punts`}</h3>${why(p, w)}${starts(p)}<div id="more"><h3>${tr`Últims partits`}</h3><div class="skel"></div></div>`, "card-sheet");
@@ -807,7 +811,7 @@ function openLevel() {
 function openLog() {
   const l = state.log, known = l.filter(x => x.got !== null || x.ok !== null), hit = x => x.ok ?? x.got >= x.T, said = known.filter(x => x.say != null), row = q => `<p><span>${ONE[q.slot]}${q.cap ? tr`, capità` : ""}</span><b>${esc(q.n)}</b><i>${q.got ?? "–"}</i><small>${q.pt}</small></p>`;
   open(`<h2>${tr`Historial`}</h2>${l.length ? `<div class="k3"><div><b>${known.length}</b>${known.length === 1 ? tr`acabada` : tr`acabades`}</div><div><b>${known.filter(hit).length}</b>${tr`hi han arribat`}</div><div><b>${said.length ? dec(sum(said.map(x => x.say))) : "–"}</b>${tr`n'esperava l'app`}</div></div>${known.length < 20 ? `<p class="mut">${tr`Amb menys de 20 alineacions, la comparació encara depèn molt de la sort.`}</p>` : ""}
-    <div class="log">${l.map(x => { const c = x.who.find(q => q.cap) || x.who[0], ok = hit(x); return `<details style="--g:${glow(c.club)}"><summary><span class="im">${pic(c).replace("<img", '<img loading="lazy"')}</span><span class="tx"><b>${esc(short(c))}</b><small>${tr`${cap1(dayLong(x.at))}, nivell ${x.T}`}</small><small>${x.say != null ? tr`L'app hi donava ${pct(x.say)}` : tr`Sense probabilitat guardada`}</small></span><span class="pt ${ok ? "good" : ""}">${x.got === null ? "–" : dec(x.got, 2)}<small>${x.ok === null ? tr`anul·lada` : ok ? tr`passada` : tr`no hi arriba`}</small></span></summary><div class="five"><p class="hd5"><span></span><b></b><i>${tr`fets`}</i><small>${tr`esperats`}</small></p>${[...x.who].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot)).map(row).join("")}<button data-forget="${esc(x.id)}">${tr`Esborra-la de l'historial`}</button></div></details>`; }).join("")}</div><p class="mut">${tr`Els resultats s'envien sols i sense el teu nom, per saber si els percentatges de l'app encerten.`}</p>` : `<p class="sub">${tr`Encara no n'hi ha cap. Les que enviïs a Sorare hi sortiran soles: durant els partits en veuràs els punts i, en acabar, quedaran aquí amb el que l'app n'esperava.`}</p>`}`, "log-sheet");
+    <div class="log">${l.map(x => { const c = x.who.find(q => q.cap) || x.who[0], ok = hit(x); return `<details style="--g:${glow(c.club)}"><summary><span class="im">${pic(c).replace("<img", '<img loading="lazy"')}</span><span class="tx"><b>${esc(short(c))}</b><small>${tr`${cap1(dayLong(x.at))}, nivell ${x.T}`}</small><small>${x.say != null ? tr`L'app hi donava ${pct(x.say)}` : tr`Sense probabilitat guardada`}</small></span><span class="pt ${ok ? "good" : ""}">${x.got === null ? "–" : dec(x.got, 2)}<small>${x.ok === null ? tr`anul·lada` : ok ? tr`passada` : tr`no hi arriba`}</small></span></summary><div class="five"><p class="hd5"><span></span><b></b><i>${tr`fets`}</i><small>${tr`esperats`}</small></p>${[...x.who].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot)).map(row).join("")}${x.oid && knows() ? "" : `<button data-forget="${esc(x.id)}">${tr`Esborra-la de l'historial`}</button>`}</div></details>`; }).join("")}</div><p class="mut">${tr`Els resultats s'envien sols i sense el teu nom, per saber si els percentatges de l'app encerten.`}</p>` : `<p class="sub">${tr`Encara no n'hi ha cap. Les que enviïs a Sorare hi sortiran soles: durant els partits en veuràs els punts i, en acabar, quedaran aquí amb el que l'app n'esperava.`}</p>`}`, "log-sheet");
 }
 // Tria de l'idioma: es desa i es torna a obrir la pàgina. Els avisos passen al nou idioma
 const tongues = () => `<div class="tongues" role="group" aria-label="${tr`Idioma`}">${Object.entries(TONGUES).map(([k, n]) => `<button lang="${k}" data-tongue="${k}" class="${k === LANG ? "on" : ""}" aria-pressed="${k === LANG}">${n}</button>`).join("")}</div>`;
@@ -880,11 +884,12 @@ async function lineups() {
   const l = D && SQ ? SQ.games.filter(g => { const t = new Date(g.t) - Date.now(); return t > 0 && t < 70 * MIN && !g.st.every(Boolean); }).map(g => g.id) : []; if (!l.length || Date.now() - liveAt < 25e3) return false; liveAt = Date.now();
   const r = await call("onzes", { g: l.slice(0, 30).join(",") }, 1).catch(() => null); if (!r) return false; let news = false; for (const [g, x] of Object.entries(r)) { const old = SQ.games.find(z => z.id === g); if (x.some((y, k) => y && !old.st[k])) { LIVE[g] = x; news = true; } } return news;
 }
-let last = "";
+// Amb una finestra oberta no es refà res, perquè el que s'hi veu continuï valent: owed diu que en tancar-la cal tornar a pintar
+let last = "", owed = false;
 async function tick() {
   if (film || document.hidden || !MY || !$("hello").hidden || !SQ) return; await sync(); if (document.hidden || !$("hello").hidden || !SQ) return; const now = chosen().map(s => s.id + openGames(s).length).join(); let news = now !== last; if (news) { last = now; touch(); }
-  sweep(); if (!pick && await scores()) news = true; if (!pick && !dlg.open) { if (await official()) news = true; if (await amend()) news = true; if (finish()) news = true; } if (await lineups()) { rebuild(); news = true; } if (Date.now() - asked > 10 * MIN && await getData(true).catch(() => false)) { rebuild(); news = true; }
-  if (news && !dlg.open) render(); else if (!news && !pick && !film && !app.hidden) { head(); games(); coach(); } renew();
+  sweep(); if (!pick && await scores()) news = true; if (!pick && !dlg.open) { if (await official()) news = true; if (await amend()) news = true; if (finish()) news = true; } if (!dlg.open && await lineups()) { rebuild(); news = true; } if (!dlg.open && Date.now() - asked > 10 * MIN && await getData(true).catch(() => false)) { rebuild(); news = true; }
+  if (news && dlg.open) owed = true; else if (news) render(); else if (!news && !pick && !film && !app.hidden && R) { head(); games(); coach(); } renew();
   report();
 }
 
@@ -983,7 +988,7 @@ async function ring(b) {
 async function rebell(now) {
   const t = store.get("arcade5-avisos", 0); if (!t || !now && Date.now() - t < 7 * DAY && store.get("arcade5-avisos-en", "ca|Europe/Madrid") === TOLD) return; try { const s = await bell(); if (!s) return store.set("arcade5-avisos", null); const l = await own(1); await post({ o: "activa", id: l.id, s: s.toJSON(), l: LANG, z: ZONE }, "avisos"); store.set("arcade5-avisos", Date.now()); store.set("arcade5-avisos-en", TOLD); } catch (e) { if (e.status === 404) store.set("arcade5-lligam", null); }
 }
-dlg.addEventListener("close", () => { if (linked()) setTimeout(sync, 50); });
+dlg.addEventListener("close", () => { if (owed && SQ && !app.hidden) render(); setTimeout(tick, 50); });
 
 // ---------- Actualitzar a mà ----------
 // Dades, onzes, punts i versió de l'app, sense tocar els canvis de l'usuari. Les cartes, si fa més de deu minuts que es van llegir, segueixen soles al darrere
@@ -992,8 +997,8 @@ function tell(text, y) { const el = $("pull"); clearTimeout(pullAt); el.hidden =
 async function update() {
   if (updating || !D || !MY || !$("hello").hidden) return; updating = true; tell(tr`Actualitzant…`); const from = Date.now(); let ok = true, news = false; liveAt = scoredAt = 0;
   await sync(); try { news = await getData(true); } catch (e) { ok = false; }
-  if (await lineups()) news = true; if (news) rebuild(); if (await scores()) news = true; if (await amend()) news = true; if (finish()) news = true;
-  if (news && !dlg.open) render(); await wait(Math.max(0, 600 - Date.now() + from)); updating = false;
+  if (await lineups()) news = true; if (news) rebuild(); if (await scores()) news = true; if (await official(true)) news = true; if (await amend()) news = true; if (finish()) news = true;
+  if (news && dlg.open) owed = true; else if (news) render(); await wait(Math.max(0, 600 - Date.now() + from)); updating = false;
   tell(ok ? news ? tr`Fet: hi havia novetats` : tr`Ja ho tens tot al dia` : tr`Sense connexió. Torna-ho a provar`); pullAt = setTimeout(() => tell(null), 2200);
   if (ok) renew("", true); if (Date.now() - new Date(MY.at) > 10 * MIN) refreshCards(true).catch(() => {});
 }
@@ -1063,7 +1068,7 @@ document.addEventListener("click", async e => {
   if (b = q("[data-t]")) { if (state.target !== +b.dataset.t) { state.lives = LIVES; restart(); } state.target = +b.dataset.t; cur = 0; touch(); dlg.close(); return render(1); }
   if (b = q("[data-life]")) { state.lives = +b.dataset.life; q(".lives").outerHTML = lifeRow(); save(); if (SQ && $("hello").hidden) { touch(); render(); } return; }
   if (b = q("[data-lv]")) { state.target = +b.dataset.lv; $("hello").querySelectorAll("[data-lv]").forEach(x => x.classList.toggle("on", x === b)); return save(); }
-  if (q("[data-start]")) { state.target ||= LEVELS[0]; $("hello").hidden = true; app.hidden = false; rebuild(); return render(1); }
+  if (q("[data-start]")) { state.target ||= LEVELS[0]; $("hello").hidden = true; app.hidden = false; R = null; T4 = []; rebuild(); return render(1); }
   // Compte
   if (q("#me") || q("#mine")) return openMe(); if (q("[data-user]")) { dlg.close(); return hello(); }
   if (b = q("[data-reread]")) { b.disabled = true; $("note").textContent = tr`Llegint les cartes…`; const r = await refreshCards(true).then(c => c ? tr`Fet: hi havia canvis i les alineacions ja són noves.` : tr`Fet: tens les mateixes cartes.`, () => tr`Ara no es poden llegir. Torna-ho a provar d'aquí a un minut.`); if ($("note")) $("note").textContent = r; b.disabled = false; return; }
